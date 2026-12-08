@@ -1,0 +1,451 @@
+{
+ "ok": true,
+ "n_checks": 74,
+ "n_failures": 0,
+ "results": [
+  {
+   "group": "A",
+   "check": "segments.json exists",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "A",
+   "check": "segments.json == script (script.srt) verbatim",
+   "ok": true,
+   "detail": "re-imported from /workspace/github__kobikishansl-tech__videos/rickclone/wf025/project/script.srt"
+  },
+  {
+   "group": "A",
+   "check": "raw timestamp strings preserved",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "A",
+   "check": "scenes.json exists",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "B",
+   "check": "sc01 duration == t_end - t_start",
+   "ok": true,
+   "detail": "5.8000 vs 5.8000"
+  },
+  {
+   "group": "B",
+   "check": "sc02 duration == t_end - t_start",
+   "ok": true,
+   "detail": "6.2000 vs 6.2000"
+  },
+  {
+   "group": "B",
+   "check": "sc02 starts where previous ends",
+   "ok": true,
+   "detail": "5.800 vs 5.800"
+  },
+  {
+   "group": "B",
+   "check": "sc03 duration == t_end - t_start",
+   "ok": true,
+   "detail": "6.2000 vs 6.2000"
+  },
+  {
+   "group": "B",
+   "check": "sc03 starts where previous ends",
+   "ok": true,
+   "detail": "12.000 vs 12.000"
+  },
+  {
+   "group": "B",
+   "check": "sc04 duration == t_end - t_start",
+   "ok": true,
+   "detail": "6.4000 vs 6.4000"
+  },
+  {
+   "group": "B",
+   "check": "sc04 starts where previous ends",
+   "ok": true,
+   "detail": "18.200 vs 18.200"
+  },
+  {
+   "group": "B",
+   "check": "sc05 duration == t_end - t_start",
+   "ok": true,
+   "detail": "6.8000 vs 6.8000"
+  },
+  {
+   "group": "B",
+   "check": "sc05 starts where previous ends",
+   "ok": true,
+   "detail": "24.600 vs 24.600"
+  },
+  {
+   "group": "B",
+   "check": "sc06 duration == t_end - t_start",
+   "ok": true,
+   "detail": "7.0000 vs 7.0000"
+  },
+  {
+   "group": "B",
+   "check": "sc06 starts where previous ends",
+   "ok": true,
+   "detail": "31.400 vs 31.400"
+  },
+  {
+   "group": "B",
+   "check": "plan.json exists",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "B",
+   "check": "plan clips == scenes (id/raw/seconds)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "B",
+   "check": "total == last t_end - first t_start",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "C",
+   "check": "cast file exists: mila",
+   "ok": true,
+   "detail": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/proto/cast/mila.js"
+  },
+  {
+   "group": "C",
+   "check": "refsheet exists: mila",
+   "ok": true,
+   "detail": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/proto/sheets/mila_refsheet.png"
+  },
+  {
+   "group": "C",
+   "check": "cast file exists: otto",
+   "ok": true,
+   "detail": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/cast/otto.js"
+  },
+  {
+   "group": "C",
+   "check": "refsheet exists: otto",
+   "ok": true,
+   "detail": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/sheets/otto_refsheet.png"
+  },
+  {
+   "group": "C",
+   "check": "set file exists: market",
+   "ok": true,
+   "detail": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/proto/sets/market.js"
+  },
+  {
+   "group": "C",
+   "check": "set file exists: lane",
+   "ok": true,
+   "detail": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/sets/lane.js"
+  },
+  {
+   "group": "C",
+   "check": "sc01 environment known",
+   "ok": true,
+   "detail": "market"
+  },
+  {
+   "group": "C",
+   "check": "sc01 character in cast: mila",
+   "ok": true,
+   "detail": "mila"
+  },
+  {
+   "group": "C",
+   "check": "sc01 mila spot center in set market",
+   "ok": true,
+   "detail": "center"
+  },
+  {
+   "group": "C",
+   "check": "sc01 mila spot south in set market",
+   "ok": true,
+   "detail": "south"
+  },
+  {
+   "group": "C",
+   "check": "sc02 environment known",
+   "ok": true,
+   "detail": "market"
+  },
+  {
+   "group": "C",
+   "check": "sc02 character in cast: mila",
+   "ok": true,
+   "detail": "mila"
+  },
+  {
+   "group": "C",
+   "check": "sc02 mila spot enter in set market",
+   "ok": true,
+   "detail": "enter"
+  },
+  {
+   "group": "C",
+   "check": "sc02 mila spot south in set market",
+   "ok": true,
+   "detail": "south"
+  },
+  {
+   "group": "C",
+   "check": "sc03 environment known",
+   "ok": true,
+   "detail": "market"
+  },
+  {
+   "group": "C",
+   "check": "sc03 character in cast: otto",
+   "ok": true,
+   "detail": "otto"
+  },
+  {
+   "group": "C",
+   "check": "sc03 otto spot stall in set market",
+   "ok": true,
+   "detail": "stall"
+  },
+  {
+   "group": "C",
+   "check": "sc03 otto spot south in set market",
+   "ok": true,
+   "detail": "south"
+  },
+  {
+   "group": "C",
+   "check": "sc03 character in cast: mila",
+   "ok": true,
+   "detail": "mila"
+  },
+  {
+   "group": "C",
+   "check": "sc03 mila spot center in set market",
+   "ok": true,
+   "detail": "center"
+  },
+  {
+   "group": "C",
+   "check": "sc03 mila spot south in set market",
+   "ok": true,
+   "detail": "south"
+  },
+  {
+   "group": "C",
+   "check": "sc04 environment known",
+   "ok": true,
+   "detail": "lane"
+  },
+  {
+   "group": "C",
+   "check": "sc04 character in cast: mila",
+   "ok": true,
+   "detail": "mila"
+  },
+  {
+   "group": "C",
+   "check": "sc04 mila spot enter in set lane",
+   "ok": true,
+   "detail": "enter"
+  },
+  {
+   "group": "C",
+   "check": "sc04 mila spot tree in set lane",
+   "ok": true,
+   "detail": "tree"
+  },
+  {
+   "group": "C",
+   "check": "sc05 environment known",
+   "ok": true,
+   "detail": "market"
+  },
+  {
+   "group": "C",
+   "check": "sc05 character in cast: mila",
+   "ok": true,
+   "detail": "mila"
+  },
+  {
+   "group": "C",
+   "check": "sc05 mila spot center in set market",
+   "ok": true,
+   "detail": "center"
+  },
+  {
+   "group": "C",
+   "check": "sc05 mila spot cart in set market",
+   "ok": true,
+   "detail": "cart"
+  },
+  {
+   "group": "C",
+   "check": "sc06 environment known",
+   "ok": true,
+   "detail": "market"
+  },
+  {
+   "group": "C",
+   "check": "sc06 character in cast: mila",
+   "ok": true,
+   "detail": "mila"
+  },
+  {
+   "group": "C",
+   "check": "sc06 mila spot center in set market",
+   "ok": true,
+   "detail": "center"
+  },
+  {
+   "group": "C",
+   "check": "sc06 mila spot crates in set market",
+   "ok": true,
+   "detail": "crates"
+  },
+  {
+   "group": "C",
+   "check": "engine reuse (proto symlink intact)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "group": "D",
+   "check": "sc01 frames == plan (174)",
+   "ok": true,
+   "detail": "{'frames': 174, 'duration': 5.8}"
+  },
+  {
+   "group": "D",
+   "check": "sc01 duration == supplied 5.80s",
+   "ok": true,
+   "detail": "{'frames': 174, 'duration': 5.8}"
+  },
+  {
+   "group": "D",
+   "check": "sc02 frames == plan (186)",
+   "ok": true,
+   "detail": "{'frames': 186, 'duration': 6.2}"
+  },
+  {
+   "group": "D",
+   "check": "sc02 duration == supplied 6.20s",
+   "ok": true,
+   "detail": "{'frames': 186, 'duration': 6.2}"
+  },
+  {
+   "group": "D",
+   "check": "sc03 frames == plan (186)",
+   "ok": true,
+   "detail": "{'frames': 186, 'duration': 6.2}"
+  },
+  {
+   "group": "D",
+   "check": "sc03 duration == supplied 6.20s",
+   "ok": true,
+   "detail": "{'frames': 186, 'duration': 6.2}"
+  },
+  {
+   "group": "D",
+   "check": "sc04 frames == plan (192)",
+   "ok": true,
+   "detail": "{'frames': 192, 'duration': 6.4}"
+  },
+  {
+   "group": "D",
+   "check": "sc04 duration == supplied 6.40s",
+   "ok": true,
+   "detail": "{'frames': 192, 'duration': 6.4}"
+  },
+  {
+   "group": "D",
+   "check": "sc05 frames == plan (204)",
+   "ok": true,
+   "detail": "{'frames': 204, 'duration': 6.8}"
+  },
+  {
+   "group": "D",
+   "check": "sc05 duration == supplied 6.80s",
+   "ok": true,
+   "detail": "{'frames': 204, 'duration': 6.8}"
+  },
+  {
+   "group": "D",
+   "check": "sc06 frames == plan (210)",
+   "ok": true,
+   "detail": "{'frames': 210, 'duration': 7.0}"
+  },
+  {
+   "group": "D",
+   "check": "sc06 duration == supplied 7.00s",
+   "ok": true,
+   "detail": "{'frames': 210, 'duration': 7.0}"
+  },
+  {
+   "group": "E",
+   "check": "sc01 speech fits supplied scene (4.82s <= 5.80s)",
+   "ok": true,
+   "detail": "speech 4.82s, scene 5.80s"
+  },
+  {
+   "group": "E",
+   "check": "sc02 speech fits supplied scene (5.62s <= 6.20s)",
+   "ok": true,
+   "detail": "speech 5.62s, scene 6.20s"
+  },
+  {
+   "group": "E",
+   "check": "sc03 speech fits supplied scene (5.57s <= 6.20s)",
+   "ok": true,
+   "detail": "speech 5.57s, scene 6.20s"
+  },
+  {
+   "group": "E",
+   "check": "sc04 speech fits supplied scene (5.35s <= 6.40s)",
+   "ok": true,
+   "detail": "speech 5.35s, scene 6.40s"
+  },
+  {
+   "group": "E",
+   "check": "sc05 speech fits supplied scene (6.12s <= 6.80s)",
+   "ok": true,
+   "detail": "speech 6.12s, scene 6.80s"
+  },
+  {
+   "group": "E",
+   "check": "sc06 speech fits supplied scene (5.98s <= 7.00s)",
+   "ok": true,
+   "detail": "speech 5.98s, scene 7.00s"
+  },
+  {
+   "group": "E",
+   "check": "WordBoundary timings measured",
+   "ok": true,
+   "detail": "scenes with measured words: ['sc01', 'sc02', 'sc03', 'sc04', 'sc05', 'sc06']"
+  },
+  {
+   "group": "F",
+   "check": "final duration drift <= 0.2s",
+   "ok": true,
+   "detail": "{'frames': 1152, 'duration': 38.4}"
+  },
+  {
+   "group": "F",
+   "check": "final frame count ~= total*fps (1152)",
+   "ok": true,
+   "detail": "{'frames': 1152, 'duration': 38.4}"
+  },
+  {
+   "group": "F",
+   "check": "final has an audio stream",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

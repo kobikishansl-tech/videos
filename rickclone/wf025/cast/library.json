@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "comment": "WF025 M3 character asset manifest. Each entry must exist at `file` and register the documented globals at load time. Poses/expressions are the real keys exposed by the rig (verified by smoke renders + refsheets).",
+  "contract": {
+    "def_shape": "{ w, h, px, draw(g, pose, D), pose }  -- drawn by SF.card as a camera-facing canvas card with contact shadow",
+    "pose_language": "bob, tilt, kick, step, stepPhase, sit/seatH, armN, armF, profile (0..1 true side view), faceDir (+1 right / -1 left), turn (0..1 spin squeeze), face (expression object), shoeCol, propN(g,D,handPos)"
+  },
+  "characters": [
+    {
+      "id": "mila",
+      "name": "Mila",
+      "role": "young courier, protagonist",
+      "file": "../proto/cast/mila.js",
+      "globals": { "rig": "RT.MILA", "factory": "RT.cast.mila(stage, pos, opts) -> card" },
+      "size": { "w": 1.5, "h": 2.25 },
+      "contact_shadow": [0.95, 0.36],
+      "walk_bps": 2.1,
+      "poses": ["idle", "walk", "run", "talk"],
+      "expressions": ["joy", "laugh", "gasp", "sly", "worried", "focused", "blink"],
+      "refsheet": "../proto/sheets/mila_refsheet.png",
+      "origin": "Phase 4 WorldFrame prototype (original design)"
+    },
+    {
+      "id": "otto",
+      "name": "Otto",
+      "role": "old fruit-stand keeper, secondary",
+      "file": "otto.js",
+      "globals": { "rig": "RT.OTTO", "factory": "RT.cast.otto(stage, pos, opts) -> card" },
+      "size": { "w": 1.7, "h": 2.0 },
+      "contact_shadow": [1.0, 0.4],
+      "walk_bps": 1.85,
+      "poses": ["idle", "walk", "run", "talk"],
+      "expressions": ["focused", "warm", "gruff", "surprise", "agree", "blink"],
+      "refsheet": "sheets/otto_refsheet.png",
+      "origin": "WF025 M3 (original design; same measured family look as MILA: ink ~4.8% head width, dark tube arms, ball hands, near-white head)"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-/* camera_lib.js — Petrichor Engine R1: the 13 typed camera moves (blueprint M4).
+/* camera_lib.js — Petrichor Engine R1: the 14 typed camera moves (blueprint M4; XCU added in WF025).
  *
  *   const move = RT.CAMERA_LIB.build("ESTAB", params);   // returns f(t) -> {pos:[x,y,z], look:[x,y,z], fov}
  *   const cam  = move(t);                                 // pure function of t; no state
@@ -31,7 +31,12 @@ RT.CAMERA_LIB = (function () {
   };
 
   function span(t, t0, t1, kind) {
-    var u = (t1 - t0) < 1e-6 ? 0 : (t - t0) / (t1 - t0);
+    // (WF025 fix) an absent/invalid t0..t1 band means "static": u=0, never NaN
+    // (0 * NaN = NaN used to poison dir/dist in staticish when t0/t1 were not supplied)
+    var tw = t1 - t0;
+    var u;
+    if (!isFinite(tw) || tw < 1e-6) u = 0;
+    else u = (t - t0) / tw;
     u = Math.max(0, Math.min(1, u));
     if (kind === "out") u = easeOut(u);
     else if (kind !== "lin") u = easeInOut(u);
@@ -56,6 +61,16 @@ RT.CAMERA_LIB = (function () {
     },
     CLOSEUP: function (p) {
       return staticish(p, num(p.dist, 1.4), num(p.fov, 36));
+    },
+    XCU: function (p) { // extreme close-up: face-height hold with a breath of drift (M6 addition, WF025)
+      var base = staticish(p, num(p.dist, 0.8), num(p.fov, 30));
+      var amp = num(p.wobble, 0.004), w = num(p.hz, 1.7);
+      return function (t) {
+        var c = base(t);
+        c.pos[0] += Math.sin(t * w * Math.PI * 2) * amp;
+        c.pos[1] += Math.cos(t * w * Math.PI) * amp * 0.6;   // a handheld breath, sub-frame
+        return c;
+      };
     },
     LOWA: function (p) { // camera below the subject's eye line
       return staticish(p, num(p.dist, 2.2), num(p.fov, 40), num(p.below, 0.35));

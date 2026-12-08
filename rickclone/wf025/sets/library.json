@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "comment": "WF025 M4 environment asset manifest. Each set is a factory RT.sets.<name>(stage) returning { name, group, origin, spots, views, mood, moodDay, onMood, setDay, sun, hemi, rim, sky }. Spots are WORLD metres (origin baked in); the scene generator resolves scene spot NAMES through this manifest's set instances. Lighting: setDay(k, stage) blends golden hour (0) to clear noon (1); scene records carry lighting.hour on that scale.",
+  "sets": [
+    {
+      "id": "market",
+      "name": "Morning market square",
+      "file": "../proto/sets/market.js",
+      "factory": "RT.sets.market(stage)",
+      "world_origin_x": 900,
+      "spots": ["enter", "south", "center", "stall", "crates", "alley", "lamp", "door", "cart"],
+      "views": ["aWide", "bMed", "cCrates", "dLow", "eBack"],
+      "lighting": { "mode": "setDay", "default_k": 0.0, "note": "golden -> noon; sun 2048 shadow map, hemi + camera fill + rim" },
+      "origin": "Phase 4 WorldFrame prototype (original design)"
+    },
+    {
+      "id": "lane",
+      "name": "Village lane under the oaks",
+      "file": "lane.js",
+      "factory": "RT.sets.lane(stage)",
+      "world_origin_x": -900,
+      "spots": ["enter", "south", "center", "well", "tree", "exit"],
+      "views": ["aWide", "bMed", "cWell", "dLow", "eBack"],
+      "lighting": { "mode": "setDay", "default_k": 0.0, "note": "same contract as market; canopies shade the north (well) end" },
+      "origin": "WF025 M4 (original design; O.paint.dirt/grass ground, three jettied houses east, fence+hedge west, well/oak pair/cart/barrels/lamp at the bend)"
+    }
+  ]
+}

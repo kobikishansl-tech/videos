@@ -1,0 +1,83 @@
+{
+ "queue": {
+  "sc01": {
+   "state": "done",
+   "attempts": 1,
+   "frames_expected": 174,
+   "seconds": 5.8,
+   "updated": 1796720390.388521,
+   "render_seconds": 433.8,
+   "file": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/project/clips/sc01/out/sc01-raw.mp4",
+   "frames": 174,
+   "duration": 5.8,
+   "error": null
+  },
+  "sc02": {
+   "state": "done",
+   "attempts": 1,
+   "frames_expected": 186,
+   "seconds": 6.2,
+   "updated": 1796720812.3245142,
+   "render_seconds": 421.0,
+   "file": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/project/clips/sc02/out/sc02-raw.mp4",
+   "frames": 186,
+   "duration": 6.2,
+   "error": null
+  },
+  "sc03": {
+   "state": "done",
+   "attempts": 1,
+   "frames_expected": 186,
+   "seconds": 6.2,
+   "updated": 1796721334.298098,
+   "render_seconds": 521.6,
+   "file": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/project/clips/sc03/out/sc03-raw.mp4",
+   "frames": 186,
+   "duration": 6.2,
+   "error": null
+  },
+  "sc04": {
+   "state": "done",
+   "attempts": 1,
+   "frames_expected": 192,
+   "seconds": 6.4,
+   "updated": 1796721815.8942697,
+   "render_seconds": 480.6,
+   "file": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/project/clips/sc04/out/sc04-raw.mp4",
+   "frames": 192,
+   "duration": 6.4,
+   "error": null
+  },
+  "sc05": {
+   "state": "done",
+   "attempts": 1,
+   "frames_expected": 204,
+   "seconds": 6.8,
+   "updated": 1796722251.7268212,
+   "render_seconds": 434.4,
+   "file": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/project/clips/sc05/out/sc05-raw.mp4",
+   "frames": 204,
+   "duration": 6.8,
+   "error": null
+  },
+  "sc06": {
+   "state": "done",
+   "attempts": 1,
+   "frames_expected": 210,
+   "seconds": 7.0,
+   "updated": 1796722804.7208967,
+   "render_seconds": 552.5,
+   "file": "/workspace/github__kobikishansl-tech__videos/rickclone/wf025/project/clips/sc06/out/sc06-raw.mp4",
+   "frames": 210,
+   "duration": 7.0,
+   "error": null
+  }
+ },
+ "settings": {
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "quality": "looks"
+ },
+ "updated": 0
+}

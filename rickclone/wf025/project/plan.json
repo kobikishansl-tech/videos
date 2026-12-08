@@ -1,0 +1,100 @@
+{
+ "fps": 30,
+ "width": 1080,
+ "height": 1920,
+ "total_seconds": 38.4,
+ "total_frames": 1152,
+ "timestamp_rule": "supplied timestamps carried verbatim (see t_*_raw); none modified/split/rounded",
+ "clips": [
+  {
+   "id": "sc01",
+   "set": "market",
+   "t_start": 0.0,
+   "t_start_raw": "00:00:00,000",
+   "t_end": 5.8,
+   "t_end_raw": "00:00:05,800",
+   "seconds": 5.8,
+   "frames": 174,
+   "transition_in": {
+    "type": "cut",
+    "frames": 0
+   },
+   "narration_text": "Before the first bell, the market square sleeps under a coat of gold."
+  },
+  {
+   "id": "sc02",
+   "set": "market",
+   "t_start": 5.8,
+   "t_start_raw": "00:00:05,800",
+   "t_end": 12.0,
+   "t_end_raw": "00:00:12,000",
+   "seconds": 6.2,
+   "frames": 186,
+   "transition_in": {
+    "type": "cut",
+    "frames": 0
+   },
+   "narration_text": "Mila crosses the stalls with the morning parcel, the one nobody else wants to carry."
+  },
+  {
+   "id": "sc03",
+   "set": "market",
+   "t_start": 12.0,
+   "t_start_raw": "00:00:12,000",
+   "t_end": 18.2,
+   "t_end_raw": "00:00:18,200",
+   "seconds": 6.2,
+   "frames": 186,
+   "transition_in": {
+    "type": "cut",
+    "frames": 0
+   },
+   "narration_text": "Old Otto watches from his fruit stand and calls her over for a word about the hill road."
+  },
+  {
+   "id": "sc04",
+   "set": "lane",
+   "t_start": 18.2,
+   "t_start_raw": "00:00:18,200",
+   "t_end": 24.6,
+   "t_end_raw": "00:00:24,600",
+   "seconds": 6.4,
+   "frames": 192,
+   "transition_in": {
+    "type": "dissolve",
+    "frames": 12
+   },
+   "narration_text": "She takes the shortcut past the well, where the lane turns dark under the trees."
+  },
+  {
+   "id": "sc05",
+   "set": "market",
+   "t_start": 24.6,
+   "t_start_raw": "00:00:24,600",
+   "t_end": 31.4,
+   "t_end_raw": "00:00:31,400",
+   "seconds": 6.8,
+   "frames": 204,
+   "transition_in": {
+    "type": "dissolve",
+    "frames": 12
+   },
+   "narration_text": "Halfway home she looks back: the square is small, the day is wide, and the bell is close."
+  },
+  {
+   "id": "sc06",
+   "set": "market",
+   "t_start": 31.4,
+   "t_start_raw": "00:00:31,400",
+   "t_end": 38.4,
+   "t_end_raw": "00:00:38,400",
+   "seconds": 7.0,
+   "frames": 210,
+   "transition_in": {
+    "type": "cut",
+    "frames": 0
+   },
+   "narration_text": "One more hill, one more door. The parcel is light when the work is honest."
+  }
+ ]
+}
