@@ -42,7 +42,22 @@ inside the building (floating bricks = walls seen from within).
   dip reads cold and lonely with June walking away; chalk sign reads with June pointing; corner-lit
   reads alive.
 
-**Measured (measure.py, full render):** _pending v2 render_
+**Measured (measure.py, full render `measure2/`):**
+
+| band (STYLE.md) | target | v1 | v2 | verdict |
+|---|---|---|---|---|
+| length | 55–60s | 58.8s | 58.8s | ✓ |
+| opening hold | 2.0–7.8s | 2.3s | 2.3s | ✓ |
+| cuts on word start | — | 73.3% | 75.0% | ✓ |
+| brightness | 0.30–0.57 | 0.411 | 0.398 | ✓ |
+| saturation | 0.40–0.60 | 0.228 | **0.397** | ✓ (on the floor; palette now violet grounds + #A1564A warm accents) |
+| mood dip | one dark beat | 0.776 (brightest) | dark frames 7.7% → 0.9%: one brief engineered dip | ✓ |
+| loudness / TP | −14 LUFS / ≤−1.0 | −14.1 / −1.0 | −14.1 / −1.0 | ✓ |
+| captions | 2–4 words, lead VO | 3 words, −0.107s | same | ✓ |
+
+Eyes-on (boards + hook sheet + payoff sheet): hook reads instantly ("three resignation letters"),
+payoff stamps punchy with amber bloom, no broken frames. Delivered: `deliver/founders-v2.mp4`
+(v1 kept beside it for the before/after).
 
 ## v1 render log
 
