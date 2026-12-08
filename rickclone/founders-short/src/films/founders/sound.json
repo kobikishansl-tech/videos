@@ -1,0 +1,16 @@
+{
+  "end": "last+0.45",
+  "music": "music.wav",
+  "music_start": 0,
+  "bed_under": 21,
+  "voice_eq": "highpass=f=90,deesser=i",
+  "lufs": -14,
+  "ceiling_db": -1.0,
+  "events": [
+    ["click.wav", "Ten+0.15", 0.0, -6, null, 0.0],
+    ["whoosh.wav", "Then-0.25", 0.0, -9, null, 0.2],
+    ["whoosh.wav", "Add-0.25", 0.0, -9, null, 0.2],
+    ["puff.wav", "watched+0.4", 0.0, -8, null, 0.0],
+    ["stamp.wav", "failures+0.1", 0.0, -6, null, 0.0]
+  ]
+}
