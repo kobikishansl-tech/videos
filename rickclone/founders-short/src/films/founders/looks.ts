@@ -43,29 +43,45 @@ export const NAVY: Look = {
 export const DAY: Look = {
   hemiSky: '#cfe0ee', hemiGround: '#5a5a6a', hemi: 1.05, envKind: 'day', env: 0.85,
   key: 2.4, keyColor: '#fff1dc', keyDir: KEY_DAY,
-  fog: '#b4c8d8', fogDensity: 0.0055, clear: '#a4bcd0', tint: [1, 1, 1],
+  // v2: fog halved and sat raised - the v1 day frames measured washed-out (sat 0.24-0.32, REVISIONS.md)
+  fog: '#b4c8d8', fogDensity: 0.0032, clear: '#a4bcd0', tint: [1, 1, 1],
   ink: 0.5, bloom: 0.12, bloomThreshold: 1.2,
-  grade: { exposure: 1.0, lift: 0.07, gain: 1.0, sat: 1.06, contrast: 1.0 },
+  grade: { exposure: 1.0, lift: 0.07, gain: 1.0, sat: 1.55, contrast: 1.0 },
   shadow: [-70, 2, 14],
   sky: { top: '#2f6ec0', horizon: '#9cc4e0', bottom: '#b4c8d8', clouds: 0.4, cloudCol: '#ffffff', stars: 0, moon: 0, bands: 0 },
   lamp: 0.25, // the bakery window glows faintly even at noon
 };
 /** Lamp-lit interiors (garage, classroom): warm amber pool, plum-navy shade, little fill. */
 export const ROOM: Look = {
-  hemiSky: '#4a3a4a', hemiGround: '#181420', hemi: 0.34, envKind: 'warm', env: 0.4,
-  key: 0.85, keyColor: '#a9b8ff', keyDir: KEY_WARM,
+  // v2: key/hemi/exposure up - the v1 rooms measured 0.24-0.28 luma, under the 0.30 band floor
+  hemiSky: '#4a3a4a', hemiGround: '#181420', hemi: 0.5, envKind: 'warm', env: 0.4,
+  key: 1.2, keyColor: '#a9b8ff', keyDir: KEY_WARM,
   fog: '#241a20', fogDensity: 0.016, clear: '#241a20', tint: [1.05, 0.96, 0.88],
   ink: 0.9, bloom: 0.4, bloomThreshold: 1.05,
-  grade: { exposure: 0.98, lift: 0.11, gain: 0.92, sat: 1.12, contrast: 1.0, liftTint: [1.03, 0.9, 1.06] },
+  grade: { exposure: 1.16, lift: 0.11, gain: 0.92, sat: 1.3, contrast: 1.0, liftTint: [1.03, 0.9, 1.06] },
   shadow: [-140, 1, 9],
   sky: NAVY.sky,
   lamp: 1,
 };
-export const LOOKS = { navy: NAVY, day: DAY, room: ROOM } as const;
+/** Dusk overcast (the corner-empty mood beat): cold grey sky, dim key, the town drained - the cut to the
+ *  lit corner that follows reads as the payoff. v2: the v1 dip just dimmed the noon sky (0.66 luma);
+ *  a dip needs a dark sky, not a dark grade on a bright one. */
+export const DUSK: Look = {
+  hemiSky: '#5a6478', hemiGround: '#2a2830', hemi: 0.6, envKind: 'day', env: 0.4,
+  key: 0.9, keyColor: '#c8d4e8', keyDir: KEY_DAY,
+  fog: '#7a8494', fogDensity: 0.006, clear: '#6a7484', tint: [0.8, 0.82, 0.92],
+  ink: 0.6, bloom: 0.15, bloomThreshold: 1.1,
+  grade: { exposure: 0.85, lift: 0.06, gain: 0.95, sat: 0.75, contrast: 1.05 },
+  shadow: [-70, 2, 14],
+  sky: { top: '#26344e', horizon: '#74829a', bottom: '#8a92a2', clouds: 0.2, cloudCol: '#5a6478', stars: 0, moon: 0, bands: 0 },
+  lamp: 0.1,
+};
+export const LOOKS = { navy: NAVY, day: DAY, room: ROOM, dusk: DUSK } as const;
 
 /** Film-wide trim (starter's night trim, re-measured later against our renders): */
 export const TRIM: Record<Mode, Partial<Grade>> = {
-  navy: { exposure: 1.42, gamma: 0.88, lift: 0.92, contrast: 1.02, sat: 1 },
+  // sat 1.8: v1 measured sat 0.228 against the 0.40-0.60 band (REVISIONS.md) - this is the measured fix
+  navy: { exposure: 1.42, gamma: 0.88, lift: 0.92, contrast: 1.02, sat: 1.8 },
 };
 
 /** The image-based light (starter's skyLight, re-keyed to our three key directions): a gradient dome with a glow

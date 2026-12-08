@@ -174,10 +174,12 @@ function shots(): Shot[] {
     {
       // 4 "214 days, zero customers": the corner at dusk-grey, June small walking away — the film's mood beat
       id: 'corner-empty',
-      a: W.recipe, b: W.then, look: LOOKS.day,
-      grade: () => ({ exposure: 0.8, sat: 0.72 }), // the engineered dip starts here, darkest of the film
+      a: W.recipe, b: W.then, look: LOOKS.dusk,
+      // v2: the dip is now actually the darkest frame of the film - v1 measured it 0.776 luma (the film's
+      // brightest): a washed-out noon grade, not a dip. Dusk look + deep grade, cold, half sat.
+      grade: () => ({ exposure: 0.42, sat: 0.7, warm: -0.02, contrast: 1.08 }), // the engineered dip starts here, darkest of the film
       hand: 0.6,
-      cam: (t) => ({ pos: drift(V(-71.6, 2.3, 8.2), t), tgt: V(-75.0, 1.3, 2.6), fov: 52 }),
+      cam: (t) => ({ pos: drift(V(-70.5, 2.2, 9.6).lerp(V(-70.8, 2.0, 8.8), 1), t), tgt: V(-75.4, 1.4, 5.6), fov: 52 }),
       act: (t, f) => {
         const k = easeInOutSine(remap(t, W.recipe + 0.2, W.then));
         f.put('june', V(CORNER.x - 1.4, 0, CORNER.z).lerp(V(CORNER.x + 2.6, 0, CORNER.z - 0.4), k), { face: 'worried', arms: 'down', walk: k > 0 && k < 1 ? t * 1.6 : undefined, turn: 0.4 });
@@ -188,7 +190,7 @@ function shots(): Shot[] {
       id: 'corner-lit',
       a: W.then, b: W.forty, look: LOOKS.day,
       hand: 0.8,
-      cam: (t) => ({ pos: drift(V(-71.0, 1.7, 5.6), t), tgt: V(-74.6, 1.5, 2.8), fov: 50 }),
+      cam: (t) => ({ pos: drift(V(-70.8, 1.7, 8.4), t), tgt: V(-74.4, 1.5, 5.5), fov: 50 }),
       act: (t, f) => f.put('june', V(CORNER.x + 0.2, 0, CORNER.z - 0.2), { face: 'smug', arms: 'raise', armsFrom: 'down', armsK: smoothstep(W.then, W.then + 0.45, t), turn: -0.5 }),
     },
     {
@@ -197,7 +199,7 @@ function shots(): Shot[] {
       a: W.forty, b: W.marcus, look: LOOKS.day,
       aperture: 3, shutterMax: 0.25,
       hand: 0.7,
-      cam: (t) => ({ pos: move(t, W.forty, W.marcus, V(-72.9, 1.75, 4.6), V(-73.1, 1.7, 4.2)), tgt: CHALK, fov: 42 }),
+      cam: (t) => ({ pos: move(t, W.forty, W.marcus, V(-70.4, 1.8, 8.8), V(-70.8, 1.75, 8.2)), tgt: CHALK, fov: 47 }),
       act: (t, f) => f.put('june', V(CHALK.x + 0.9, 0, CHALK.z + 0.55), { face: t < at('back.') ? 'laugh' : 'smug', arms: 'point', armsFrom: 'hips', armsK: smoothstep(W.forty, W.forty + 0.4, t), turn: 2.4, look: 0.5 }),
     },
     {

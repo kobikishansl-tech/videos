@@ -17,8 +17,8 @@ export const LETTERS = [V(-1.5, 1.75, 0.02), V(0, 1.75, 0.02), V(1.5, 1.75, 0.02
 export const RECEIPTS = V(0, 0.95, 0.02);   // the receipts board's centre
 export const LAMP = V(0, 2.9, 1.15);        // the amber cone lamp over the board
 export const BANK_DOOR = V(-63.4, 0, 2.4);  // June at the bank's doors
-export const CORNER = V(-75.2, 0, 2.6);     // the bakery corner's sign
-export const CHALK = V(-74.2, 1.45, 3.15);  // the "40 THIS WEEK" chalkboard
+export const CORNER = V(-75.4, 0, 5.6);     // the pavement under the bakery awning (v2: was inside the shop box)
+export const CHALK = V(-72.5, 1.45, 5.35);  // the "40 THIS WEEK" chalkboard, shopfront (wall behind it)
 export const BENCH = V(-140, 0, 0.8);       // Marcus at the workbench
 export const GADGET = V(-140, 1.06, 0.55);  // the working prototype on the bench
 export const NOTES = V(-142.2, 1.7, -0.8);  // the sticky-note wall
@@ -224,12 +224,12 @@ export function buildWorld(scene: THREE.Scene): World {
   const awnG = new THREE.PlaneGeometry(4.6, 1.0);
   awnG.rotateX(-0.5);
   mesh(awnG, new THREE.MeshStandardMaterial({ map: awn, roughness: 0.8 }), shop, 1.2, 2.75, 3.4, false);
-  // sign + chalkboard on the corner post
-  box(0.14, 2.6, 0.14, wood, shop, -3.4, 1.3, 2.4);
-  mesh(new THREE.PlaneGeometry(1.5, 1.1), new THREE.MeshStandardMaterial({ map: chalkTex(), roughness: 0.9 }), shop, -3.32, 1.45, 2.4, false);
-  mesh(new THREE.PlaneGeometry(1.5, 1.1), new THREE.MeshStandardMaterial({ map: chalkTex(), roughness: 0.9 }), shop, -3.48, 1.45, 2.4, false);
+  // sign + chalkboard on a post in front of the shopfront (v2: the corner-post version never had the
+  // wall behind it from any street angle - the sign read as floating in the sky)
+  box(0.14, 2.6, 0.14, wood, shop, 2.9, 1.3, 2.9);
+  mesh(new THREE.PlaneGeometry(1.5, 1.1), new THREE.MeshStandardMaterial({ map: chalkTex(), roughness: 0.9 }), shop, 2.9, 1.45, 3.05, false);
   const awnLight = new THREE.PointLight('#ffbf78', 0, 7, 2);
-  awnLight.position.set(S - 4.2, 2.4, 4.4);
+  awnLight.position.set(S - 4.2, 2.4, 5.5); // under the awning, on the pavement (v2: was inside the shop wall)
   root.add(awnLight);
 
   // ---------------- GARAGE zone (x -140): interior shell, workbench, prototypes, note wall, desk lamp
