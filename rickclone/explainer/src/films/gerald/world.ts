@@ -14,8 +14,10 @@ export const VAN = V(-5.5, 0, 3.4);        // the truck at the curb
 export const VAN_SIDE = V(-4.4, 0, 5.9);   // Gerald at the ramp, road side (clear of the cab from every camera)
 export const WALK_FROM = V(-4.2, 0, 5.4);  // Gerald leaves the van...
 export const WALK_TO = V(4.6, 0, 2.3);     // ...and walks to the porch
-export const PORCH = V(6.4, 0, 0.6);       // the porch edge
-export const PIANO = V(7.6, 0.62, 0.2);    // the piano on the porch
+export const PORCH = V(6.4, 0, 0.6);       // the porch edge (camera reference)
+// The piano sits ON the porch deck (deck top y = 0.66, world z 0.7..3.3, x 5.3..9.9) and clear of
+// the house front (house body spans z -5.8..0.6): the old z 0.2 buried it inside the house wall.
+export const PIANO = V(7.4, 0.66, 1.6);    // the piano on the porch deck
 
 function mesh(g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], parent: THREE.Object3D, x = 0, y = 0, z = 0, shadow = true) {
   const o = new THREE.Mesh(g, m);
@@ -109,7 +111,7 @@ export function buildWorld(s: THREE.Scene): World {
   for (let i = 0; i < 9; i++) box(0.09, 0.05, 0.22, blackM, piano, -0.8 + i * 0.2, 0.94, 0.5);
   const pianoLid = box(2.0, 0.08, 1.05, pianoWhite, piano, 0.15, 1.28, -0.35);
   pianoLid.rotation.x = -0.9;
-  const bench = box(1.0, 0.45, 0.45, wood, piano, -1.6, 0.22, 0.4);
+  const bench = box(1.0, 0.45, 0.45, wood, piano, 1.7, 0.22, 0.35); // east of the piano: clear of Gerald's spot
 
   // the moving van at the curb: cab + box + wheels + open back
   const van = new THREE.Group();

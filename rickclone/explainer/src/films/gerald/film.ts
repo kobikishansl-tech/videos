@@ -121,11 +121,20 @@ function shots(): Shot[] {
         const kick = Math.max(0, 1 - (t - W.complaint) / 0.1);
         const shake = kick > 0 ? V(noise1(t * 60, 31) * 0.05 * kick, noise1(t * 55, 32) * 0.04 * kick, 0) : V(0, 0, 0);
         const k = easeOutCubic(remap(t, W.piano2, W.piano2 + 0.5));
-        return { pos: drift(V(PORCH.x - 1.9, 1.55, PORCH.z + 3.3).lerp(V(PORCH.x - 1.6, 1.5, PORCH.z + 2.9), k), t).add(shake), tgt: V(PIANO.x - 0.9, 1.15, PIANO.z + 0.8), fov: 42 };
+        // The piano is the joke's hero prop and MUST read. Two staging bugs fixed here: it was
+        // buried in the house wall (world.ts), and from the old angle Gerald shared the piano's
+        // sight-line. This framing keeps the piano centre-right and Gerald left, both in the
+        // 24 deg h-fov, both ~48% frame height.
+        // Verified with diagnostic renders: from west/south-west camera positions the west porch
+        // post (5.5, 3.1) sits between camera and porch and hides piano/character. From the
+        // south-east both posts fall outside the frame, the deck front and the piano's key side
+        // face the camera, piano centre-right, Gerald left, both clear.
+        return { pos: drift(V(PORCH.x + 2.6, 1.8, PORCH.z + 5.0).lerp(V(PORCH.x + 2.4, 1.75, PORCH.z + 4.6), k), t).add(shake), tgt: V(6.6, 1.0, 1.4), fov: 46 };
       },
       act: (t, f) => {
         const face: Face = t > W.complaint + 0.15 ? 'smirk' : 'shock';
-        f.put('gerald', V(PIANO.x - 1.1, 0, PIANO.z + 1.1), { face, arms: t > W.complaint ? 'shrug' : 'flail', armsFrom: 'down', armsK: smoothstep(W.complaint, W.complaint + 0.3, t), turn: 2.75, look: 0.45 });
+        // Gerald is ON the deck (top y 0.66), left of the piano
+        f.put('gerald', V(PIANO.x - 1.45, 0.66, PIANO.z + 0.6), { face, arms: t > W.complaint ? 'shrug' : 'flail', armsFrom: 'down', armsK: smoothstep(W.complaint, W.complaint + 0.3, t), turn: 2.5, look: 0.45 });
         // the piano lid drops a little on the complaint (overlapping action, deterministic)
         f.world.pianoLid.rotation.x = -0.9 + 0.12 * smoothstep(W.complaint, W.complaint + 0.4, t);
       },
