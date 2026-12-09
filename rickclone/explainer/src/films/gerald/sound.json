@@ -1,0 +1,21 @@
+{
+  "end": "last+0.45",
+  "music": "music.wav",
+  "music_start": 0,
+  "bed_under": 18,
+  "voice_eq": "highpass=f=90",
+  "lufs": -14,
+  "ceiling_db": -1.5,
+  "events": [
+    ["whoosh.wav", "couch.e", 0.0, -9, null, 0.15],
+    ["whoosh.wav", "Gerald", 0.0, -9, null, 0.15],
+    ["whoosh.wav", "piano#1", 0.0, -9, null, 0.15],
+    ["stamp.wav", "complaint+0.05", 0.0, -6, null, 0.0],
+    ["step.wav", 4.9, 0.0, -14, null, 0.0],
+    ["step.wav", 5.35, 0.0, -14, null, 0.0],
+    ["step.wav", 5.8, 0.0, -14, null, 0.0],
+    ["step.wav", 6.25, 0.0, -14, null, 0.0],
+    ["step.wav", 6.7, 0.0, -14, null, 0.0],
+    ["step.wav", 7.15, 0.0, -14, null, 0.0]
+  ]
+}

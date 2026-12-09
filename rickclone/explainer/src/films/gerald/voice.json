@@ -1,0 +1,1 @@
+{"engine": "edge-tts", "voice": "en-US-GuyNeural", "rate": "-4%", "note": "dry, low-energy deadpan; edge-tts fallback until an ElevenLabs key or local kokoro is configured"}
