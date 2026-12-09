@@ -37,22 +37,36 @@ const W = {
   day: at('Day'),
   gerald: at('Gerald', 0),
   alone: WORDS.filter((x) => bare(x.w) === 'alone')[0].e,
+  cut4: at('The') - 0.14, // cut during the pause; a whoosh + foley fill it (fix #23: no dead air)
   piano2: at('piano', 1),
   complaint: at('complaint'),
-  end: WORDS[WORDS.length - 1].e + 0.45,
+  compEnd: WORDS.filter((x) => bare(x.w) === 'complaint')[0].e,
+  stamp: 10.15, // 11-frame deadpan stare AFTER the punchline, then the stamp (fix #17)
+  card: 10.9, // end beat: tagline card + sting (fix #26)
+  end: 12.0,
 };
 
 // deterministic blink times (never Math.random at render time: frames must be pure functions of t)
-const BLINKS = [1.35, 3.9, 5.9, 8.6];
+const BLINKS = [1.35, 3.9, 5.9, 8.6, 10.35];
 function blink(t: number) {
   return BLINKS.some((b) => t >= b && t < b + 0.12);
 }
-/** viseme 1-4 while a word is sounding: cycles with time so the mouth shapes change (the kit's 4 states). */
+/** Lip sync from the measured word times (fix #14): the word's letters map to phoneme classes,
+ *  classes map onto the kit's 4 mouth states (1 closed, 2 open-A, 3 teeth-E, 4 O/U), and every
+ *  state holds >= 2 frames (0.075 s segments). M/B/P close, F/V reads as teeth, O/U round. */
 function viseme(t: number) {
   const hit = WORDS.find((x) => t >= x.s && t < x.e);
   if (!hit) return 1; // closed
-  const k = Math.floor(((t - hit.s) / Math.max(0.08, hit.e - hit.s)) * 4);
-  return [2, 3, 2, 4][k % 4] ?? 2;
+  const w = bare(hit.w);
+  const cls: number[] = [];
+  if ('mbp'.includes(w[0])) cls.push(1);
+  for (const ch of w) {
+    if (!'aeiou'.includes(ch)) continue;
+    cls.push(ch === 'e' || ch === 'i' ? 3 : ch === 'o' || ch === 'u' ? 4 : 2);
+  }
+  if (!cls.length) cls.push(2);
+  const k = Math.floor((t - hit.s) / 0.075);
+  return cls[Math.min(k, cls.length - 1)] ?? 2;
 }
 
 function handheld(c: Cam, t: number, k = 1) {
@@ -74,70 +88,105 @@ function drift(p: THREE.Vector3, t: number, k = 1) {
 function shots(): Shot[] {
   const S: Shot[] = [
     {
-      // 1 hook wide: the street + van + Gerald, slow push-in (deliberate wide establish)
-      id: 'hook-wide',
+      // 1 HOOK (fixes #2, #27): 3/4 medium-wide on Gerald, face readable in the first 15 frames,
+      // van as background at the rule of thirds, slow push-in. turn 0.75 (the -1..1 three-quarter
+      // head value - the old 2.6 turned his back to the lens, which read as "no face, no arms").
+      id: 'hook',
       a: W.open, b: W.couchEnd, look: LOOKS.day,
       hand: 0.5,
       cam: (t) => {
         const k = easeInOutSine(remap(t, W.open, W.couchEnd));
-        // Camera from the lawn side (+x): from (-9, 11) the sight-line to Gerald crossed the van
-        // cab (cab x -6.45..-4.55, z 5.25..6.95) and hid him. From here the ray passes x ~ -3.4
-        // at the cab plane - clear. Push-in on the hook, fov tight enough to keep him ~20% high.
-        return { pos: drift(V(2.8, 2.3, 12.6).lerp(V(2.2, 2.15, 11.5), k), t), tgt: V(-4.5, 1.05, 6.0), fov: lerp(50, 46, k) };
+        return { pos: drift(V(0.5, 1.9, 10.6).lerp(V(0.2, 1.75, 9.8), k), t), tgt: V(-3.8, 1.05, 4.6), fov: lerp(40, 37, k) };
       },
-      act: (t, f) => f.put('gerald', VAN_SIDE, { face: 'smug', arms: 'hips', turn: 2.6, look: 0.3 }),
+      act: (t, f) => {
+        const g = at('never') - 0.05, ge = at('dropped') + 0.3;
+        f.put('gerald', VAN_SIDE, {
+          face: 'smug', arms: 'point', armsFrom: 'hips', turn: 0.75, look: 0.3,
+          armsK: smoothstep(g, g + 0.3, t) * (1 - smoothstep(ge, ge + 0.25, t)),
+        });
+      },
     },
     {
-      // 2 DAY 1 medium: Gerald at the van's back, the tag slams on "Day"
+      // 2 DAY 1 medium (fixes #3, #21): a different motivated angle closer on the tag, 5-frame
+      // whip smear into the cut, the DAY 1 badge lands bigger at the shot start.
       id: 'day-tag',
       a: W.couchEnd, b: W.gerald, look: LOOKS.day,
       hand: 0.7, aperture: 2.6,
-      cam: (t) => ({ pos: drift(V(-2.6, 1.55, 8.6), t), tgt: V(VAN_SIDE.x, 1.1, VAN_SIDE.z), fov: 44 }),
-      act: (t, f) => f.put('gerald', VAN_SIDE, { face: 'determined', arms: 'point', armsFrom: 'hips', armsK: smoothstep(W.day, W.day + 0.4, t), turn: 2.9, look: 0.4 }),
+      cam: (t) => {
+        const wk = Math.min(1, (t - W.couchEnd) / 0.17); // whip smear: 5-frame swing out then settle
+        const whip = (1 - easeOutCubic(wk)) * 1.4;
+        const c = drift(V(-3.0, 1.5, 9.4), t);
+        return { pos: c, tgt: V(VAN_SIDE.x + whip, 1.1, VAN_SIDE.z), fov: 40 };
+      },
+      act: (t, f) => f.put('gerald', VAN_SIDE, { face: 'determined', arms: 'point', armsFrom: 'hips', armsK: smoothstep(W.day, W.day + 0.4, t), turn: 0.85, look: 0.35 }),
     },
     {
-      // 3 the walk: lateral track with him to the porch (character large in frame, head upper third)
+      // 3 the walk (fixes #16): lateral track, walk cycle, head tilt on "four flights"
       id: 'walk',
-      a: W.gerald, b: W.piano2, look: LOOKS.day,
+      a: W.gerald, b: W.cut4, look: LOOKS.day,
       hand: 0.8,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.gerald, W.piano2));
+        const k = easeInOutSine(remap(t, W.gerald, W.cut4));
         const p = V(WALK_FROM.x, 0, WALK_FROM.z).lerp(V(WALK_TO.x, 0, WALK_TO.z), k);
         return { pos: drift(V(p.x + 0.6, 1.7, p.z + 3.8), t), tgt: V(p.x + 0.1, 1.25, p.z - 0.4), fov: 46 };
       },
       act: (t, f) => {
-        const k = easeInOutSine(remap(t, W.gerald + 0.1, W.piano2 - 0.35));
+        const k = easeInOutSine(remap(t, W.gerald + 0.1, W.cut4 - 0.35));
         const p = V(WALK_FROM.x, 0, WALK_FROM.z).lerp(V(WALK_TO.x, 0, WALK_TO.z), k);
-        f.put('gerald', p, { face: 'determined', walk: k > 0 && k < 1 ? t * 1.7 : undefined, arms: 'down', turn: 0.35 });
+        const tiltK = smoothstep(at('four') - 0.1, at('four') + 0.28, t) * (1 - smoothstep(at('flights') + 0.2, at('alone'), t));
+        f.put('gerald', p, {
+          face: 'determined', walk: k > 0 && k < 1 ? t * 1.7 : undefined, arms: 'down', turn: 0.5,
+          tilt: 0.09 * tiltK, // head tilt on the emphasis (fix #16)
+        });
       },
     },
     {
-      // 4 punchline close at the piano: flinch on "The piano", the stamp slams on "complaint"
+      // 4 PUNCHLINE (fixes #3, #17, #22): SE camera past both posts, piano hero centre-right;
+      // flinch on "The piano", DEADPAN HOLD after the line (11 frames), THEN the stamp slam with
+      // a camera kick; whip smear into the cut.
       id: 'punchline',
-      a: W.piano2, b: W.end, look: LOOKS.day,
+      a: W.cut4, b: W.card, look: LOOKS.day,
       hand: 0.9, aperture: 2.4,
       cam: (t) => {
-        // the stamp's camera kick: a 3-frame jolt starting at the stamp (master prompt #8)
-        const kick = Math.max(0, 1 - (t - W.complaint) / 0.1);
+        const kick = Math.max(0, 1 - (t - W.stamp) / 0.1);
         const shake = kick > 0 ? V(noise1(t * 60, 31) * 0.05 * kick, noise1(t * 55, 32) * 0.04 * kick, 0) : V(0, 0, 0);
+        const wk = Math.min(1, (t - W.cut4) / 0.17);
+        const whip = (1 - easeOutCubic(wk)) * 1.2;
         const k = easeOutCubic(remap(t, W.piano2, W.piano2 + 0.5));
-        // The piano is the joke's hero prop and MUST read. Two staging bugs fixed here: it was
-        // buried in the house wall (world.ts), and from the old angle Gerald shared the piano's
-        // sight-line. This framing keeps the piano centre-right and Gerald left, both in the
-        // 24 deg h-fov, both ~48% frame height.
-        // Verified with diagnostic renders: from west/south-west camera positions the west porch
-        // post (5.5, 3.1) sits between camera and porch and hides piano/character. From the
-        // south-east both posts fall outside the frame, the deck front and the piano's key side
-        // face the camera, piano centre-right, Gerald left, both clear.
-        return { pos: drift(V(PORCH.x + 2.6, 1.8, PORCH.z + 5.0).lerp(V(PORCH.x + 2.4, 1.75, PORCH.z + 4.6), k), t).add(shake), tgt: V(6.6, 1.0, 1.4), fov: 46 };
+        return { pos: drift(V(PORCH.x + 2.6, 1.8, PORCH.z + 5.0).lerp(V(PORCH.x + 2.4, 1.75, PORCH.z + 4.6), k), t).add(shake), tgt: V(6.6 + whip, 1.0, 1.4), fov: 46 };
       },
       act: (t, f) => {
-        const face: Face = t > W.complaint + 0.15 ? 'smirk' : 'shock';
-        // Gerald is ON the deck (top y 0.66), left of the piano
-        f.put('gerald', V(PIANO.x - 1.45, 0.66, PIANO.z + 0.6), { face, arms: t > W.complaint ? 'shrug' : 'flail', armsFrom: 'down', armsK: smoothstep(W.complaint, W.complaint + 0.3, t), turn: 2.5, look: 0.45 });
+        const face: Face = t < W.complaint ? 'shock' : t < W.stamp ? 'neutral' : 'smirk'; // deadpan stare between line and stamp
+        const squashing = t >= W.stamp && t < W.stamp + 0.1 ? 0.94 : 1; // 3-frame body flinch on the slam
+        f.put('gerald', V(PIANO.x - 1.45, 0.66, PIANO.z + 0.6), {
+          face, squash: squashing,
+          arms: t < W.complaint ? 'flail' : t < W.stamp ? 'down' : 'shrug',
+          armsFrom: 'down', armsK: smoothstep(W.piano2, W.piano2 + 0.3, t),
+          turn: 0.7, look: 0.45, blink: blink(t),
+        });
         // the piano lid drops a little on the complaint (overlapping action, deterministic)
         f.world.pianoLid.rotation.x = -0.9 + 0.12 * smoothstep(W.complaint, W.complaint + 0.4, t);
       },
+    },
+    {
+      // 5 END CARD (fixes #26): 1.0 s end beat - Gerald smirks, the tagline card bounces in,
+      // the sting plays; then 4 frames of the opening framing so the Short loops cleanly.
+      id: 'end-card',
+      a: W.card, b: W.end - 0.15, look: LOOKS.day,
+      hand: 0.5,
+      cam: (t) => {
+        const k = easeInOutSine(remap(t, W.card, W.end - 0.15));
+        return { pos: drift(V(PORCH.x + 1.7, 1.6, PORCH.z + 3.7).lerp(V(PORCH.x + 1.5, 1.55, PORCH.z + 3.4), k), t), tgt: V(PIANO.x - 1.1, 1.15, PIANO.z + 0.7), fov: 38 };
+      },
+      act: (t, f) => f.put('gerald', V(PIANO.x - 1.45, 0.66, PIANO.z + 0.6), { face: 'smirk', arms: 'hips', turn: 0.7, look: 0.4, blink: blink(t) }),
+    },
+    {
+      // 6 LOOP (fix #26): the last 4 frames replay the opening framing -> seamless replay
+      id: 'loop',
+      a: W.end - 0.15, b: W.end, look: LOOKS.day,
+      hand: 0,
+      cam: () => ({ pos: V(0.5, 1.9, 10.6), tgt: V(-3.8, 1.05, 4.6), fov: 40 }),
+      act: (t, f) => f.put('gerald', VAN_SIDE, { face: 'smug', arms: 'hips', turn: 0.75, look: 0.3 }),
     },
   ];
   return S;

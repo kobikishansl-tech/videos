@@ -11,7 +11,7 @@ if len(sys.argv) < 3:
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 cols = int(sys.argv[3]) if len(sys.argv) > 3 else 5
 w = int(sys.argv[4]) if len(sys.argv) > 4 else 360
-files = sorted(src.glob('*.png'))
+files = sorted([p for p in src.glob('*.png')] + [p for p in src.glob('*.jpg')])
 if not files:
     sys.exit(f'no PNG stills in {src}')
 if cols * w > 20000:

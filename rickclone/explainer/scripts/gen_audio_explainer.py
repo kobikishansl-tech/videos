@@ -39,6 +39,10 @@ def lowpass(x, alpha):
     for i, v in enumerate(x): acc += alpha * (v - acc); y[i] = acc
     return y
 
+def smoothstep_f(a, b, x):
+    k = np.clip((x - a) / (b - a), 0, 1)
+    return k * k * (3 - 2 * k)
+
 # ---------------- the bed -------------------------------------------------
 BPM = 104.0; beat = 60 / BPM; dur = 16.0
 n = int(dur * SR); T = t(dur)
@@ -67,6 +71,18 @@ for i in range(int(dur / (beat / 2))):
 air = lowpass(rng.standard_normal(n), 0.06) * (0.030 + 0.012 * np.sin(2 * np.pi * 0.05 * T))
 L += air; R += np.roll(air, 811)
 
+# truck idle (fix #25): a slow lumpy putter under the voice, about -28 dB under it - the engine
+# runs while Gerald talks by the van, then fades as he walks away (gone by the punchline cut)
+idle_n = int(8.4 * SR)
+idle_t = t(8.4)
+putter = (np.sin(2 * np.pi * 58 * idle_t) + 0.5 * np.sin(2 * np.pi * 117 * idle_t)
+          + 0.25 * np.sin(2 * np.pi * 29 * idle_t))
+lump = 0.6 + 0.4 * lowpass(rng.standard_normal(idle_n), 0.004) * 6
+idle = putter * lump
+idle *= np.minimum(1, idle_t / 0.8) * (1 - smoothstep_f(7.4, 8.3, idle_t))
+idle *= 0.045
+L[:idle_n] += idle * 0.95; R[:idle_n] += np.roll(idle, 603) * 1.05
+
 stereo = env(np.stack([L, R], 1), 0.6, 1.2)
 save(ROOT / 'music.wav', stereo * 0.9)
 
@@ -88,3 +104,26 @@ save(ROOT / 'sfx' / 'stamp.wav', env(thud + snap, 0.001, 0.05) * 0.9)
 d = 0.10; tt = t(d)
 st = lowpass(rng.standard_normal(int(d * SR)), 0.10) * np.exp(-tt / 0.028)
 save(ROOT / 'sfx' / 'step.wav', env(st, 0.001, 0.02) * 0.8)
+
+# wood creak (fills the pre-cut air at 7.7): a slow descending squeak - narrowband noise whose
+# centre falls, amplitude wobbling like a sticking board
+d = 0.5; tt = t(d)
+sq = lowpass(rng.standard_normal(int(d * SR)), 0.30)
+sq *= (0.55 + 0.45 * np.sin(2 * np.pi * 9 * tt + 1.3))
+sq *= np.exp(-((tt - 0.22) / 0.16) ** 2)
+save(ROOT / 'sfx' / 'creak.wav', env(sq * 0.5, 0.02, 0.08))
+
+# box clunk (7.95, the parcel set down before the punchline): a dull wooden knock
+d = 0.22; tt = t(d)
+knock = np.sin(2 * np.pi * 128 * tt * (1 - 0.25 * tt / d)) * np.exp(-tt / 0.035)
+grit = lowpass(rng.standard_normal(int(d * SR)), 0.18) * np.exp(-tt / 0.010) * 0.5
+save(ROOT / 'sfx' / 'clunk.wav', env(knock + grit, 0.001, 0.04) * 0.85)
+
+# end sting (10.95, under the tagline card): three plucked notes, C4-E4-G4, bright but small
+d = 1.4; n_s = int(d * SR); sting = np.zeros(n_s)
+for k, (f0, st) in enumerate([(261.6, 0.0), (329.6, 0.16), (392.0, 0.32)]):
+    tt = t(0.9); pl = (np.sin(2 * np.pi * f0 * tt) + 0.4 * np.sin(2 * np.pi * 2 * f0 * tt)
+                       + 0.15 * np.sin(2 * np.pi * 3 * f0 * tt)) * np.exp(-tt / 0.28)
+    s0 = int(st * SR); e0 = min(s0 + len(pl), n_s)
+    sting[s0:e0] += pl[: e0 - s0] * (0.5 - 0.08 * k)
+save(ROOT / 'sfx' / 'sting.wav', env(sting, 0.002, 0.3) * 0.8)

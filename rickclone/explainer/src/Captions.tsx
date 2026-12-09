@@ -26,18 +26,22 @@ interface Group {
   s: number;
   e: number;
   text: string;
+  /** word indices this group covers — drives the active-word highlight */
+  idx: number[];
 }
 
 /** words in groups of `per`, broken at punctuation; a group that would be gone in under minHold takes one more */
 function groups(words: Word[], per: number, minHold: number): Group[] {
   const out: Group[] = [];
   let cur: Word[] = [];
+  let curStart = 0;
   const flush = () => {
     if (!cur.length) return;
-    out.push({ s: cur[0].s, e: cur[cur.length - 1].e, text: cur.map((w) => w.w + w.p).join(' ').replace(/["“”]/g, '') });
+    out.push({ s: cur[0].s, e: cur[cur.length - 1].e, text: cur.map((w) => w.w + w.p).join(' ').replace(/["“”]/g, ''), idx: cur.map((_, k) => curStart + k) });
     cur = [];
   };
   for (let i = 0; i < words.length; i++) {
+    if (!cur.length) curStart = i;
     cur.push(words[i]);
     if (per > 1 && /[.,!?;:]/.test(words[i].p)) {
       flush();
@@ -53,19 +57,42 @@ function groups(words: Word[], per: number, minHold: number): Group[] {
   return out;
 }
 
+/** explicit phrase chunks: [firstWordIndex, lastWordIndex] pairs, inclusive — the film says exactly how to group */
+function chunked(words: Word[], chunks: [number, number][]): Group[] {
+  const out: Group[] = [];
+  for (const [a, b] of chunks) {
+    const ws = words.slice(a, b + 1);
+    if (!ws.length) continue;
+    out.push({
+      s: ws[0].s,
+      e: ws[ws.length - 1].e,
+      text: ws.map((w) => w.w + w.p).join(' ').replace(/["“”]/g, ''),
+      idx: ws.map((_, k) => a + k),
+    });
+  }
+  return out;
+}
+
 export const Captions: React.FC<{ words: Word[]; style?: Partial<CaptionStyle> }> = ({ words, style }) => {
   const c = { ...DEFAULT_CAPTIONS, ...style };
   const frame = useCurrentFrame();
   const { fps, height } = useVideoConfig();
   const t = frame / fps;
-  const gs = React.useMemo(() => groups(words, c.words, c.minHold), [words, c.words, c.minHold]);
-  let shown: string | null = null;
+  const gs = React.useMemo(
+    () => (c.chunks && c.chunks.length ? chunked(words, c.chunks) : groups(words, c.words, c.minHold)),
+    [words, c.words, c.minHold, c.chunks]
+  );
+  let shown: Group | null = null;
   for (let i = 0; i < gs.length; i++) {
     const on = gs[i].s - c.lead;
     const off = i + 1 < gs.length ? Math.max(gs[i + 1].s - c.lead, gs[i].e) : gs[i].e + 0.6;
-    if (t >= on && t < off) shown = gs[i].text;
+    if (t >= on && t < off) shown = gs[i];
   }
   if (!shown) return null;
+  const age = frame - (shown.s - c.lead) * fps;
+  const scale = age < 2 ? 0.9 + (age / 2) * 0.15 : age < 6 ? 1.05 - ((age - 2) / 4) * 0.05 : 1;
+  const ai = shown.idx.findIndex((k) => t >= words[k].s - 0.02 && t < words[k].e + 0.05);
+  const parts = shown.text.split(' ');
   return (
     <AbsoluteFill style={{ pointerEvents: 'none' }}>
       <div
@@ -74,7 +101,7 @@ export const Captions: React.FC<{ words: Word[]; style?: Partial<CaptionStyle> }
           left: 40,
           right: 40,
           top: height * c.y,
-          transform: 'translateY(-50%)',
+          transform: `translateY(-50%) scale(${scale})`,
           textAlign: 'center',
           fontFamily: c.font,
           fontWeight: c.weight,
@@ -84,10 +111,17 @@ export const Captions: React.FC<{ words: Word[]; style?: Partial<CaptionStyle> }
           WebkitTextStroke: c.stroke ? `${c.stroke}px ${c.strokeColor}` : undefined,
           paintOrder: 'stroke fill',
           textShadow: c.shadow,
-          whiteSpace: c.words > 1 ? 'nowrap' : undefined,
+          // phrase chunks may wrap to 2 lines (a 3-word brand name must not run off the frame);
+          // the auto word-count grouping stays one line
+          whiteSpace: !(c.chunks && c.chunks.length) && c.words > 1 ? 'nowrap' : undefined,
         }}
       >
-        {shown}
+        {parts.map((p, k) => (
+          <React.Fragment key={k}>
+            <span style={k === ai && c.activeColor ? { color: c.activeColor } : undefined}>{p}</span>
+            {k < parts.length - 1 ? ' ' : null}
+          </React.Fragment>
+        ))}
       </div>
     </AbsoluteFill>
   );

@@ -6,20 +6,28 @@ import React from 'react';
 import { useCurrentFrame, useVideoConfig, AbsoluteFill } from 'remotion';
 
 export interface Overlay {
-  kind: 'tag' | 'stamp';
+  kind: 'tag' | 'stamp' | 'card';
   text: string;
   at: number; // seconds when it slams in
   x?: number; // 0-1, default 0.5
   y?: number; // 0-1
   color?: string;
   rotate?: number; // degrees, stamps lean
+  hold?: number; // seconds it stays up; default: until the film ends
 }
 
-const easeSlam = (k: number) => {
-  // 0 -> 1 with overshoot: 2 -> 1.06 -> 1.0 in 6 frames
+const easeSlam = (k: number, from: number) => {
+  // from -> 1 with overshoot: from -> 1.06 -> 1.0
   if (k >= 1) return 1;
-  if (k < 0.5) return 2 - k * 2; // 2 -> 1
+  if (k < 0.5) return from - (from - 1) * (k / 0.5); // from -> 1
   return 1 + 0.06 * Math.sin(((k - 0.5) / 0.5) * Math.PI); // settle with overshoot
+};
+
+const easeCard = (k: number) => {
+  // end-card tagline bounce: 0.6 -> 1.08 -> 1.0 over ~12 frames
+  if (k >= 1) return 1;
+  if (k < 0.55) return 0.6 + (k / 0.55) * 0.48;
+  return 1.08 - ((k - 0.55) / 0.45) * 0.08;
 };
 
 export const Overlays: React.FC<{ overlays: Overlay[] }> = ({ overlays }) => {
@@ -31,23 +39,34 @@ export const Overlays: React.FC<{ overlays: Overlay[] }> = ({ overlays }) => {
       {overlays.map((o, i) => {
         const dt = t - o.at;
         if (dt < 0) return null;
+        if (o.hold !== undefined && dt > o.hold) return null;
         const frames = dt * fps;
         const stamp = o.kind === 'stamp';
-        const k = Math.min(1, frames / (stamp ? 3 : 6));
-        const scale = easeSlam(k);
-        // 3-frame shake on the stamp, decaying
-        const shake = stamp && frames < 4 ? (1 - frames / 4) * (frames % 2 === 0 ? -1 : 1) * 10 : 0;
+        const card = o.kind === 'card';
+        const k = Math.min(1, frames / (stamp ? 4 : card ? 12 : 6));
+        const scale = card ? easeCard(k) : easeSlam(k, stamp ? 3 : 2);
+        // stamp: 300% -> 100% in 4 frames, small decaying shake (2-3 px)
+        const shake = stamp && frames < 4 ? (1 - frames / 4) * (frames % 2 === 0 ? -1 : 1) * 3 : 0;
+        // tag: 6-frame slide-in from above (translateY -40 -> 0) alongside the scale-in
+        const slide = !stamp && !card && frames < 6 ? -40 * (1 - k) : 0;
         const opacity = k > 0 ? 1 : 0;
         const common: React.CSSProperties = {
           position: 'absolute',
           left: (o.x ?? 0.5) * width,
           top: (o.y ?? 0.4) * height,
-          transform: `translate(-50%, -50%) translate(${shake}px, 0) rotate(${o.rotate ?? (stamp ? -8 : 0)}deg) scale(${scale})`,
+          transform: `translate(-50%, -50%) translate(${shake}px, ${slide}px) rotate(${o.rotate ?? (stamp ? -6 : 0)}deg) scale(${scale})`,
           opacity,
           fontFamily: stamp ? 'CapSans, sans-serif' : "'Inter', sans-serif",
           fontWeight: 900,
           whiteSpace: 'nowrap',
         };
+        if (card) {
+          return (
+            <div key={i} style={{ ...common, fontFamily: 'CapSans, sans-serif', color: o.color ?? '#fcfaf4', fontSize: 96, letterSpacing: '-0.01em', textShadow: '0 6px 20px rgba(0,0,0,0.45)' }}>
+              {o.text}
+            </div>
+          );
+        }
         if (stamp) {
           return (
             <div key={i} style={{ ...common, color: o.color ?? '#d93a2b', border: `6px solid ${o.color ?? '#d93a2b'}`, padding: '10px 26px', borderRadius: 10, fontSize: 64, letterSpacing: 2, textShadow: '0 4px 14px rgba(0,0,0,0.35)', background: 'rgba(252,250,244,0.10)' }}>

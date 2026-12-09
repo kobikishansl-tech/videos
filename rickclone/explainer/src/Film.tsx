@@ -31,6 +31,27 @@ export function loadFonts() {
   return fontsReady;
 }
 
+/** Static fine noise over the picture (fixes #11/#29): a tiled SVG turbulence at ~4% in overlay
+ *  blend dithers the sky gradients and the truck stripe so the 8-bit H.264 does not band. Static on
+ *  purpose: animated grain shimmers on encoders, this reads as texture. */
+const GRAIN =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="240" height="240" filter="url(#n)"/></svg>'
+  );
+
+const Grain: React.FC = () => (
+  <AbsoluteFill
+    style={{
+      pointerEvents: 'none',
+      backgroundImage: `url("${GRAIN}")`,
+      backgroundRepeat: 'repeat',
+      opacity: 0.045,
+      mixBlendMode: 'overlay',
+    }}
+  />
+);
+
 export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, captions, audio, thumbCam }) => {
   const film = FILMS.find((f) => f.id === id);
   if (!film) throw new Error(`No film "${id}" in src/films/index.ts`);
@@ -73,6 +94,7 @@ export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, capt
   return (
     <AbsoluteFill style={{ backgroundColor: '#000' }}>
       <canvas ref={canvas} width={width} height={height} style={{ width, height }} />
+      <Grain />
       <SpeedLines bursts={film.bursts ?? []} />
       {film.overlays ? <Overlays overlays={film.overlays} /> : null}
       {captions ? <Captions words={film.words} style={film.captions} /> : null}

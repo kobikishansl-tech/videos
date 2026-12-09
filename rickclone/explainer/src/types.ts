@@ -27,6 +27,10 @@ export interface CaptionStyle {
   stroke: number; // outline width, px (0: none)
   strokeColor: string;
   shadow: string; // CSS text-shadow
+  /** explicit phrase chunks, [firstWordIndex, lastWordIndex] inclusive — overrides `words` grouping */
+  chunks?: [number, number][];
+  /** colour of the spoken (active) word, e.g. a brand yellow */
+  activeColor?: string;
 }
 
 export interface FilmEngine {
@@ -37,13 +41,15 @@ export interface FilmEngine {
 
 /** An on-screen overlay (DAY tag, ALMOST TRUE stamp): slams in at `at` seconds. See src/Overlays.tsx. */
 export interface Overlay {
-  kind: 'tag' | 'stamp';
+  kind: 'tag' | 'stamp' | 'card';
   text: string;
   at: number;
   x?: number;
   y?: number;
   color?: string;
   rotate?: number;
+  /** how long the overlay stays up (s); default until the film ends */
+  hold?: number;
 }
 
 export interface FilmDef {

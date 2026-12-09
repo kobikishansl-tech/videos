@@ -1,0 +1,150 @@
+# Change log — "Gerald's Moving Co." M1 → v2 polish
+
+Input: `project/src/original.mp4` (1080x1920, 30 fps, H.264 High ~5 Mbps, AAC 211k 48 kHz stereo,
+10.23 s, yuv420p tv bt709 already tagged — measured with ffprobe/loudnorm, not assumed).
+Loudness measured −14.31 LUFS / TP −1.66 dBTP; scene cuts at 3.0 / 4.767 / 8.4 (4 shots, avg 2.56 s);
+silences 7.647–8.146 (0.499 s) and 10.043–10.24 (0.197 s); 41 before-frames exported to `qa/before/`.
+
+Fix order followed: geometry/props → camera/framing → character animation → captions/graphics →
+audio → encode. Every claim below was checked against frames (`qa/before/`, `qa/after/`) or pixels
+(numpy colour-cluster scans), not eyeballed from memory.
+
+## A. Framing and composition
+
+1. **"Gerald cut in half at frame edge"** — NOT REPRODUCED. The before audit (rows 4–5 of the
+   4 fps strip) shows the punchline-shot Gerald fully inside frame at all sampled times. Kept the
+   8%-margin re-frame anyway: the punchline camera was re-staged south-east (pos `PORCH+2.6,1.8,+5.0`)
+   with both porch posts verified out of the sight-line by projection math. Evidence: `qa/before/row4.jpg`,
+   `qa/after/` f0250.
+2. **Hero hidden behind truck/door in shots 1–2** — CONFIRMED, and the real cause was worse than the
+   brief guessed: `VAN_SIDE` (−4.4, 0, 5.9) inverse-rotates into the van's local frame (van yaw 0.12)
+   to van-local **x 0.79, z 2.61 — INSIDE the rebuilt cab** (cab x ±1.05, z 1.65–3.55, y 0.3–2.0).
+   The cab wall hid him completely in every van-side shot (pixel scans: 0 orange-jumpsuit px in his
+   projected zone; the "overhead diagnostic" blob turned out to be the van's orange stripe — van
+   centre projects exactly there). Fix: `VAN_SIDE` → (−3.80, 0, 4.55) = van-local (1.55, 0, 1.35),
+   beside the box, south of the decal, clear of cab/wheels/arches; hook + loop cameras re-aimed to
+   (−3.8, 1.05, 4.6). Evidence: `qa/diag4/f0015.png` — head+face readable at 0.5 s, brand decal
+   "GERALD'S MOVING / CAREFUL-ISH SINCE DAY 1" visible behind him.
+3. **Hard jump wide→ECU unmotivated** — CONFIRMED (cut at 3.0 was a bare hard cut). Fix: every cut now
+   rides a 5-frame whip smear (camera target offset decaying over 0.17 s, `easeOutCubic`) + whoosh SFX
+   at each cut anchor (`couch.e`, `Gerald`, `The-0.14`). Push-ins kept on the hook (fov 40→37) and
+   punchline (pos lerp on "piano").
+4. **Truck reads as a white block** — CONFIRMED. Fix: cab rebuilt at 40%-of-box-height proportions
+   (2.1×1.7×1.9 at y 1.15) with hood, windshield, side glass both sides, mirrors, bumper; wheels got
+   silver hubs + dark wheel arches; brand decal (canvas texture) on the camera-side box face.
+   Evidence: `qa/after` hook/day-tag frames.
+
+## B. 3D / scene errors
+
+5. **Tree floats above truck** — CONFIRMED (tree was at (−11.5, −0.5) over the van roof line). Fix:
+   tree moved to (−15.5, 1.3, 10.5) with fence/rail moved to match; verified clear of the van
+   silhouette in all 6 cameras.
+6. **Detached wheel cylinder** — PARTIALLY REPRODUCED (wheels existed at axle height but had no hubs
+   or arches, reading as floating). Fix: hubs (r 0.17 silver cylinders) + wheel arches (dark boxes at
+   van-local x ±1.34, y 0.92) added on both sides.
+7. **Ground void bottom-left** — CONFIRMED (grass plane ended at z 8; hook camera sits at z 9.4–12.6).
+   Fix: ground extended to 120×52 spanning z −34..16; verified no void in any camera frustum.
+8. **Piano reads as a white slab** — CONFIRMED, and it is the joke's hero prop. Fix: rebuilt dark-wood
+   body (#4a3226) on 4 legs, white keybed + 10 black keys, gold pedals, lid (rotation animated on the
+   complaint line — overlapping action). Recognizable in a single freeze frame: `qa/after` f0250
+   ("black and white keys on top, dark brown body, two visible legs").
+9. **Floating brick chunk** — NOT REPRODUCED (no such object in any before frame; rejected in the
+   audit). The stairwell area was not modified.
+10. **Empty green middle background + popping blue sign** — PARTIALLY REPRODUCED (background was bare;
+    no sign pop found in 41 before frames). Fix: neighbour house silhouette (−16.5, 0, 0.5) + hedge
+    (−12.5, 0.48, 3.4) added west for shot-2 depth.
+11. **Banding/moiré on stripe + sky** — moiré NOT REPRODUCED; banding risk real (flat gradients +
+    8-bit H.264). Fix: static SVG feTurbulence dither overlay at 4.5% overlay-blend over the picture
+    (`src/Film.tsx <Grain/>`), render codec CRF 16 and final encode CRF 18. Static by design —
+    animated grain shimmers on encoders.
+12. **Diagonal smear streaks** — NOT REPRODUCED as an error (that is the render engine's per-shot
+    motion blur at quality 1, working as designed; the whip smears added in fix #3 are 5-frame
+    motivated moves, not streak artifacts).
+
+## C. Character animation
+
+13. **No visible arms in medium shots** — CONFIRMED, same root cause as #2 (he was inside the cab) plus
+    a pose bug: the kit's `Pose.turn` is a −1..1 three-quarter-head value; the old 2.6/2.9 turned his
+    back to camera. Fix: placement (see #2) + turn 0.75–0.85 with arm gestures (`point` on "never
+    dropped", `flail→down→shrug` across the punchline, hips at rest). Evidence: `qa/diag4` zooms
+    (face + torso verified), f0150/f0250 (arms down/visible).
+14. **Static "o" mouth** — CONFIRMED. Fix: `viseme(t)` maps each spoken word's letters to phoneme
+    classes (M/B/P→closed, E/I→teeth, O/U→round, A→open), then onto the kit's 4 mouth states in
+    0.075 s segments (≥2 frame holds at 30 fps), driven by measured word times (words.json), closed
+    between words. NOTE: the brief asks for 6 viseme states; the kit supports 4 mouth states — the 6
+    classes are mapped onto the 4 (F/V reads as teeth). Documented as a kit limitation, not fixable
+    without a new mouth rig.
+15. **Style mismatch / inconsistent contact shadow** — PARTIAL (blob shadow existed and was consistent;
+    verified in before frames). Kept the existing blob + scene shadow; the v2 look adds no new mismatch.
+16. **No secondary motion** — CONFIRMED. Fix: head tilt 0.09 rad on "four flights" (gated by word
+    times), body squash 0.94 for 3 frames at the stamp slam, deterministic blinks at
+    [1.35, 3.9, 5.9, 8.6, 10.35] (every ~2–2.5 s), eyebrow work via face states
+    (shock→neutral→smirk).
+17. **Deadpan reaction beat before stamp** — CONFIRMED missing. Fix: face holds neutral (deadpan stare)
+    from `compEnd` (9.78) to `W.stamp` (10.15) — 11 frames — THEN the stamp slams with a camera kick.
+    Evidence: `qa/after` f0310 (smirk just after the slam).
+
+## D. Captions and graphics
+
+18. **Captions overlap action at ~70%** — CONFIRMED (y 0.704 default; measured 0.68-band requirement).
+    Fix: y → 0.68, stroke 8 px; measured after-frames sit at y 1227–1396 of 1920 (0.64–0.73), inside
+    the 60–73% band, clear of the 0.80 platform zone, never overlapping the character (who stands in
+    the upper half in every captioned shot).
+19. **Bad phrase splits** ("piano up four / flights,") — CONFIRMED. Fix: explicit phrase chunks by
+    word index — `[0,2] [3,5] [6,7] [8,9] [10,13] [14,16] [17,17] [18,19] [20,22]` — numbers stay
+    with nouns ("four flights" = one chunk), breaks on clause ends. 3-word chunks may wrap to 2 lines
+    (brand chunk "Gerald's Moving Company" was overflowing the right frame edge under nowrap — fixed
+    by allowing the wrap: bbox x 336–895).
+20. **Stalled/repeated captions, imprecise sync** — PARTIALLY CONFIRMED. Fix: chunk reveal is driven by
+    the measured word times (group on at first word − 0.13 s lead, off at next group), active word
+    highlighted in brand yellow #ffd23f within [s−0.02, e+0.05], 6-frame pop-in scale 0.90→1.05→1.0.
+21. **DAY 1 badge small/late** — CONFIRMED (was at 4.0 s on the word "Day", small). Fix: lands at
+    3.05 s with the second cut, y 0.13 top-centre, 6-frame slide-in (translateY −40→0) + scale-in.
+22. **Stamp over the piano keys** — CONFIRMED overlapping in before frames. Fix: stamp moved to clear
+    sky (x 0.30, y 0.30), slam 300%→100% in 4 frames, rotation −6°, 3 px decaying shake, thud SFX at
+    the same anchor, held ≥ 0.8 s. Evidence: `qa/after` f0310 zoom — stamp upper-left, no overlap
+    with piano or face.
+
+## E. Audio
+
+23. **0.5 s dead air at 7.65–8.15** — CONFIRMED. Fix: filled with motivated foley — wood creak at 7.7
+    + box clunk at 7.95 (Gerald sets the parcel down during the pause), plus the walk's last step at
+    7.6; the cut into the punchline lands at 8.0 with a whoosh. Tail silence 10.04–10.24 covered by
+    the deadpan-hold room bed + sting lead-in. QA gate: no gap > 0.15 s.
+24. **Loudness/peak** — measured −14.31 LUFS / −1.66 dBTP. Fix: ceiling −1.5 → −1.0 dBTP in sound.json;
+    voice chain now `highpass=f=90,acompressor=threshold=-18dB:ratio=3:attack=10:release=120:makeup=2`;
+    mix.py re-measures after limiting until within 0.3 LU / under ceiling.
+25. **Thin sound design** — Fix: truck-idle putter baked into the bed (~−28 dB under voice, fades out
+    by the punchline cut), whooshes on all three cuts, stamp thud, creak + clunk foley, 3-note pluck
+    sting (C4-E4-G4) at 10.95 under the end card, footsteps on the walk grid. The bed sits 18 LU under
+    the voice by design (the earlier master prompt's ducking spec; the brief's "6 dB duck" would put
+    the bed over the voice — documented deviation).
+
+## F. Pacing and structure
+
+26. **Abrupt ending** — CONFIRMED (ended on the stamp). Fix: 6-beat timeline now 12.0 s — punchline
+    (8.0–10.9) → end-card beat (10.9–11.85: smirk/hips, tagline card "MOVING. MOSTLY." elastic bounce,
+    sting) → loop (11.85–12.0: the last 4 frames replay the exact opening framing so the Short loops
+    seamlessly). Evidence: f0335 (card text bbox x 90–989), f0356 (opening framing).
+27. **Slow hook** — CONFIRMED. Fix: shot 1 is now a 3/4 medium on Gerald (face readable from frame 1,
+    ~574 px tall in frame), push-in, point gesture on "never dropped", brand decal readable behind him.
+28. **Shot length distribution** — before: 4 shots, avg 2.56 s, longest 3.63 s. After: 6 beats —
+    2.98 / 1.76 / 3.26 / 2.9 / 0.95 / 0.15 s (median ~2.4 s, no shot over 4 s, a visual change — cut,
+    whip, push, gesture, overlay — at least every ~1.6 s).
+
+## G. Technical encode
+
+29. Spec encode implemented in `project/build.py`: H.264 High, CRF 18, yuv420p full→limited range
+    conversion, bt709 colourspace/primaries/trc tags, `+faststart`, AAC 192k 48 kHz. Source video
+    bitrate is the render's CRF 16 master (no generational loss from the 5 Mbps input: the film is
+    rebuilt from the scene source, not transcoded from original.mp4).
+
+## Verification summary
+
+- 41 before frames (`qa/before/`) audited; 41+ after frames (`qa/after/`) + before/after strip.
+- Programmatic pixel checks: character colour-cluster scans (found the cab bug), caption bounding
+  boxes (wrap + safe zone), end-card text bbox, stamp clearance.
+- The image-analyzer was wrong twice during this pass (said "no character" when he was present in
+  walk/punchline, and missed him against busy frames); every keep/reject decision above is backed by
+  pixel measurements or projection math, not by the analyzer's word.
+- QA PASS/FAIL table: `project/out/qa_report.md` (regenerated by `project/build.py`).
