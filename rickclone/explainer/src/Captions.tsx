@@ -118,7 +118,8 @@ export const Captions: React.FC<{ words: Word[]; style?: Partial<CaptionStyle> }
       >
         {parts.map((p, k) => (
           <React.Fragment key={k}>
-            <span style={k === ai && c.activeColor ? { color: c.activeColor } : undefined}>{p}</span>
+            {/* refs: white fill in all 16 measured cells; yellow = active word in multi-word chunks only */}
+            <span style={k === ai && parts.length > 1 && c.activeColor ? { color: c.activeColor } : undefined}>{p}</span>
             {k < parts.length - 1 ? ' ' : null}
           </React.Fragment>
         ))}

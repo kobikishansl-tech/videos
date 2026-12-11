@@ -52,3 +52,41 @@ TP <= -1.0 dBTP; no silence gap > 0.15 s; A/V delta < 1 frame; no black/freeze (
 
 Then LOOK at the sheets (`project/qa/after/contact-sheet.jpg`) and pixel-check the risky frames
 (character colour clusters, caption bbox, overlay clearance) before delivering.
+
+## Architecture mapping (brief section 3 ↔ this repo)
+
+The brief's pipeline sketch assumed Blender; this build uses our own three.js + Remotion kit.
+Same stages, same measurable outputs, zero licence cost:
+
+| brief stage | brief path | this repo | note |
+|---|---|---|---|
+| beat sheet | `project/script/` | `src/films/*/film.ts` (`W` timeline) + `words.json` | word-anchored beats, never raw seconds |
+| voice -> whisper | `project/src/voiceover.wav` | `public/<ep>/voice.wav` + `words.json` | edge-tts take + alignment |
+| 3D scenes | `project/blender/scene_*.py` | `src/engine/*` + `src/films/*/world.ts` | three.js WebGL render via Remotion chrome; deviation logged in reference-analysis.md §0 |
+| stickman rig | `project/blender/character` | `src/engine` Actor card | 4 mouth visemes, blinks, 4 pose states |
+| camera moves | per-shot eased moves | `shots()` in `film.ts` (ease + whip + handheld) | same language: push/track/kick |
+| composite | `project/remotion/` | `src/Captions.tsx`, `src/Overlays.tsx`, `src/Film.tsx` | literally Remotion |
+| audio | mix stage | `scripts/mix.py` + `sound.json` | -14 LUFS / -1 dBTP ceiling |
+| encode | 1080x1920 CRF 17-18 | `project/build.py` spec stage | bt709 tags, +faststart |
+
+## Style targets for M2+ (from reference-analysis.md, all measured)
+
+- captions: size ≈ 118 px @1080×1920 (block ≈ 0.075×H), stroke 11, y 0.68, yellow active word
+  only in multi-word chunks (refs' measured fill is white in all 16 cells)
+- every text/graphic inside 8% sides / 12% top / 20% bottom (the DAY-1 tag now sits at y 0.165
+  after the gate caught 0.13 poking ~15 px over the line)
+- no static second: per-second mean abs gray diff ≥ 4.5 (v2.1 measured min 4.5/255)
+- twist/punchline at ~50–70 % of runtime on 60 s films (78 % on a 12 s form is acceptable)
+- change events: hook montage sub-3 s spacing, one hold of 8–20 s allowed as the story core
+
+## M2 recipe (proven end-to-end on The Green Room + Gerald v2)
+
+1. `cp -r src/films/gerald src/films/<ep>`; write `words.json` + `voice.wav`
+2. `world.ts`: anchors + the inverse-rotation clearance check (>= 0.25 m)
+3. `film.ts`: `W` timeline, shots, blinks; `sound.json` events on word anchors
+4. smoke: `node scripts/stills.mjs 15 100 150 250 310 335 356 --id <ID> --out project/qa/stills`
+   — pixel-check character clusters + caption bbox BEFORE the full render
+5. `. /tmp/env.sh && /workspace/venv/bin/python project/build.py` (one command; ~25 min at
+   concurrency 4 on this box — do not raise concurrency, chrome OOMs at 6 GB)
+6. `project/qa/run_gates.py` (safe zones every 5th frame, hook, per-second motion, banding,
+   loudnorm JSON) + look at `project/qa/after/contact-sheet.jpg`

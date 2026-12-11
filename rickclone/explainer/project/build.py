@@ -32,7 +32,7 @@ PUB = ROOT / 'public' / 'gerald'
 FINAL = HERE / 'out' / 'explainer-m1-v2.mp4'
 QA_MD = HERE / 'out' / 'qa_report.md'
 AFTER = HERE / 'qa' / 'after'
-VENV_PY = Path('/workspace/skills/reverse-video/.venv/bin/python')
+VENV_PY = Path('/workspace/venv/bin/python')
 
 force = '--force' in sys.argv
 skip_render = '--skip-render' in sys.argv
