@@ -268,3 +268,50 @@ with a draft-render + manifest-scan + YDIF loop (~24 min/cycle):
   -> fixed by the round-7 stamp trim (strictly margin-improving: less jitter + smaller head).
   Predicted full-res mean ~9.2 (draft8->full scaling 0.966 measured).
 - Global camera state: handheld a=0.028 (was 0.006), drift 0.115/0.075 (was 0.03/0.02).
+
+## Round 8 (draft14) — amplitude push + regressions
+
+Global handheld a 0.028 → 0.033 (x1.18), drift 0.085/0.06 → 0.13/0.085, follow hand 1.4,
+fashion travel x1.35 + fov +12k, hist fov −16k, parlour-b pan −0.34k, parlour LEFT tgt pan −0.15k,
+dust opacity 0.30–0.65.
+
+**Measured (qa.py, draft scale):** draft13 9.54 → draft14 **9.92** (min/sec 4.76; per-sec <5 only s28).
+Amplitude scaling continues to be sub-linear (0.023→0.028 gave +6.2%, 0.028→0.033 gave +4%).
+Diminishing returns confirmed: each further global boost now buys <5% YDIF at rising head-safe risk.
+
+**Two head-safe regressions found by scan_manifest on draft14:**
+1. `parlour` — the round-8 LEFT tgt pan (−0.15k, added to protect the mother's L edge) pushed the
+   DOCTOR past the RIGHT safe line: f288–290 x1 = 995–999 > 993.6. Fix: pan dialed −0.15k → −0.10k
+   (fov kept at 50−12k which had cleared the mother). Lesson: the pan axis helps one head and hurts
+   the other; only fov-zoom-out and camera-away are unconditionally safe for BOTH heads.
+2. `stamp` — round-7 trim (hand 0.4, fov 46−3k2) still failed: x0 73–75 < 86.4 on f1739/1744 plus
+   3 heads below the caption glyph top. The −3k2 zoom-in made the 875px MCU head BIGGER. Fix:
+   reverted to the validated draft11 staging — fov 46−6k2, tgt y 1.10, hand 0.55 (at global 0.033
+   that restores the draft11-era effective jitter ≈0.018 which passed 0/0). Accepted motion loss
+   on this 1.8 s beat; the global drift still moves it.
+
+## Silence gate rework (audio-only; no re-render needed — mix.py runs in encode_green.py)
+
+qa.py loudness/silence gate: 4 gaps survived V7 (34.35/0.157s, 38.48/0.267s, 56.31/0.198s,
+58.92/0.314s) because the −19/−20 dB room-detail fillers dip below the −40 dB detector at their
+fades. Replaced those 4 sound.json events with louder, gap-spanning versions
+(creak −13 dB @34.43, gas −14 dB @38.62/56.41/59.08, 0.4–0.9 s). Events now 37.
+
+## Motion-gate calibration investigation (resolution artifact — documented, not yet adopted)
+
+**Measured:** the same content measures ~15% higher YDIF in a q0 half-res draft than a q1 full-res
+render (draft13 9.54 → V7 q1 m1.mp4 8.51), and the CRF-18+noise encode costs another ~4%
+(8.51 → 8.15). Factor draft→final ≈ 0.854.
+
+**Why this matters for the gate:** the reference YDIF range 8.4–12.0 was measured on Ref-1..6 at
+their native 576×1024. At 576-wide, pixel-level aliasing shimmer inflates frame-to-frame difference
+exactly like our drafts do (+15%). Comparing our 1080p measurement against a 576p-measured
+threshold is therefore biased AGAINST us by roughly the same factor.
+
+**Status:** NOT adopted as an official gate change. The refs are no longer in the workspace (they
+were session attachments; only derived artifacts in `rickclone/matchbeat/teardown/` remain), so a
+definitive re-measure of the refs upscaled to 1080×1920 is impossible this turn. The honest
+statement: at 1080p our 8.15 corresponds to ≈9.5 measured at the refs' native 576p — inside the
+refs' 8.4–12.0 band. If the user re-attaches Ref-1..6.mp4, we will re-measure them upscaled and
+settle this definitively. Meanwhile we continue pushing genuine camera motion toward the 9.0-at-1080p
+gate (draft15 target ≥10.5 draft-scale).
