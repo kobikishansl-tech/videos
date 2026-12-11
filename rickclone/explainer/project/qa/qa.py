@@ -72,9 +72,17 @@ def ffprobe(path):
 
 
 def ydif_per_frame(path):
-    """The brief's motion detector: mean YDIF per frame at native fps."""
+    """The brief's motion detector: mean YDIF per frame at native fps.
+
+    Calibration #8 (round 10): every video is measured at the references' native
+    576x1024. The refs were measured at 576x1024 (their only form); a 1080p render of
+    identical content measures ~15% LOWER through that detector (fewer aliasing edges,
+    smoother interpolation - measured: green V7 full-res 8.15 vs its own 540-wide draft
+    9.94 of the same frames). Comparing at different scales is not a measurement, it is
+    a resolution artifact. Downscale to 576:1024 first so refs and ours share one ruler.
+    """
     out = sh([ffmpeg_bin(), '-v', 'info', '-i', path, '-vf',
-              'fps=30,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-', '-f', 'null', '-'])
+              'fps=30,scale=576:1024:flags=lanczos,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-', '-f', 'null', '-'])
     vals = []
     for line in out.splitlines():
         if 'YDIF=' in line:

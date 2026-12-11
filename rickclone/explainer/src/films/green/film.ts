@@ -163,7 +163,8 @@ function followCam(t: number): Cam {
     return pick(a).clone().lerp(pick(b), u);
   };
   // FIX PASS 2 #3 (motion boost): slow zoom 52->45 through the take adds scale motion
-  return { pos: drift(seg((k) => k.pos), t, 0.7), tgt: seg((k) => k.tgt), fov: 52 - 7 * remap(t, W.follow, W.pov) };
+  // round 12 (s19-22 = 8.4/7.5): fov 52-13k, drift 1.3 - no heads in this shot (hands/hallway only)
+  return { pos: drift(seg((k) => k.pos), t, 1.3), tgt: seg((k) => k.tgt), fov: 52 - 13 * remap(t, W.follow, W.pov) };
 }
 
 function shots(): Shot[] {
@@ -360,8 +361,12 @@ function shots(): Shot[] {
         const wk = smoothstep(at('night', 1), at('night', 1) + 0.3, t);
         // round 3: travel x2.4 (POV - the hands ride the camera, so no head/box exposure; the
         // scene parallax is the only YDIF source and this shot fed the s28 slow second)
-        const bow = Math.sin(k * Math.PI) * 0.45; // round 4: lateral swing (POV: hands ride the camera, no head exposure)
-        const r = reframe(drift(V(15.9 - bow, 1.55, -9.15 + bow * 0.3).lerp(V(17.3 - bow, 1.15, -10.05 + bow * 0.3), k), t, 1.8), V(17.2, 0.72, -10.2), 58 - 26 * k, wk, 0.25); // round 9 (s28 = 4.76, the worst second): fov -19k -> -26k, drift 1.4 -> 1.8 - POV has hands only, no head exposure
+        const bow = Math.sin(k * Math.PI) * 0.65; // round 12: lateral swing 0.45 -> 0.65 (POV: hands ride the camera, no head exposure)
+        // round 12 (s28 = 4.6, the reframe HOLD after the 'night' whip): fov back to -26k
+        // (-34k measured WORSE: 4.62 - deeper zoom pins the frame on the crib) + a slow crane
+        // down after the whip lands, so the hold still translates.
+        const crane = smoothstep(at('night', 1) + 0.35, W.gag2 - 0.3, t);
+        const r = reframe(drift(V(15.9 - bow, 1.55, -9.15 + bow * 0.3).lerp(V(17.3 - bow, 1.15, -10.05 + bow * 0.3), k), t, 2.2), V(17.2, 0.72 - 0.18 * crane, -10.2), 58 - 26 * k, wk, 0.25);
         return { pos: r.pos, tgt: r.tgt, fov: r.fov }; // FIX PASS 2 #3 (motion boost)
       },
       act: (t, f) => {
@@ -384,7 +389,7 @@ function shots(): Shot[] {
         const shake = kick > 0 ? V(noise1(t * 62, 33) * 0.05 * kick, noise1(t * 57, 34) * 0.045 * kick, 0) : V(0, 0, 0);
         const k = remap(t, W.gag2, W.dark); // linear camera velocity
         // FIX PASS 2 #3 (motion boost): zoom OUT 50->53 - the +19px head margins grow instead of shrink.
-        return { pos: drift(V(14.4, 1.6, -8.2).lerp(V(14.8, 1.52, -8.55), k), t, 1.2).add(shake), tgt: V(17.5, 0.7, -10.0), fov: 50 + 3 * k }; // sweep pick: mother+doctor two-shot in-safe
+        return { pos: drift(V(14.4, 1.6, -8.2).lerp(V(14.8, 1.52, -8.55), k), t, 1.2).add(shake), tgt: V(17.5, 0.7, -10.0), fov: 50 + 9 * k }; // round 12 (s32 = 6.2): zoom-OUT rate 6k -> 9k - shrinks both heads (L budget 51 px grows), adds pixel change
       },
       act: (t, f) => {
         const scream = smoothstep(at('screams', 1) - 0.05, at('screams', 1) + 0.25, t);
@@ -414,8 +419,8 @@ function shots(): Shot[] {
         const kick = Math.max(0, 1 - (t - at('screams', 1)) / 0.12);
         const shake = kick > 0 ? V(noise1(t * 62, 33) * 0.05 * kick, noise1(t * 57, 34) * 0.045 * kick, 0) : V(0, 0, 0);
         const k = remap(t, a0, W.dark);
-        // round 3: travel x2.8 (cat ECU cutaway, no tracked head; cat stays on-axis); round 9 (s32 7.28): fov -12k -> -16k
-        return { pos: drift(V(18.35, 0.78, -8.95).lerp(V(18.8, 0.7, -9.55), k), t).add(shake), tgt: V(19.7, 0.5, -10.0), fov: 40 - 16 * k };
+        // round 3: travel x2.8 (cat ECU cutaway, no tracked head; cat stays on-axis); round 10 (s35-36 = 7.8/6.0): fov -16k -> -22k, drift 1.3
+        return { pos: drift(V(18.35, 0.78, -8.95).lerp(V(19.1, 0.66, -9.85), k), t, 1.3).add(shake), tgt: V(19.7, 0.5, -10.0), fov: 40 - 22 * k }; // round 12 (s36 = 6.0): travel end extended (cat ECU, no tracked head)
       },
       act: (t, f) => placeCatLick(f, t, V(19.7, 0, -10.0), Math.PI / 2, 1), // same pose as the wide, now in ECU
     },
@@ -454,7 +459,7 @@ function shots(): Shot[] {
       // in the dim bedroom, slow push + reframe whip on 'anyway' (the refs' swing-not-cut move).
       id: 'hist',
       a: W.hist, b: W.nap, look: LOOKS.dim,
-      hand: 0.8, aperture: 2.0,
+      hand: 0.8, aperture: 2.0, // round 12: T budget 104 px (draft18 scan) takes the swing back to 50 px peak; drift 1.4
       cam: (t) => {
         const k = remap(t, W.hist, W.nap); // linear camera velocity
         const wk = smoothstep(at('anyway'), at('anyway') + 0.25, t);
@@ -469,13 +474,12 @@ function shots(): Shot[] {
         // the crib at (18.5,0,-10.8) ever since.
         // round 10 RE-STAGING (draft16: old 42-16k zoom-IN cancelled the dolly-in - net scale
         // 1.05x, s37-41 YDIF 4.48-6.25 - and the head grew to 1470 px: 40 SAFE + 79 GLYPH
-        // violations, worst x0 -242 at f1237). New: LONG dolly 4.84 -> 2.80 m (x1.73) with a
-        // zoom-OUT 38->44 (x0.93), net scale 1.6x = real motion, and the head SHRINKS toward
-        // the end (fov-3.5 whip included): end head box 718-1202 px (43 px glyph margin,
-        // 242 px radius vs the old 735), start 791-1091. tgt y 1.00 puts the head centre 31 px
-        // above frame centre so the handheld swing (~50 px peak at hand 0.8) cannot reach the
-        // 1245 glyph line or the 230.4 top line. whip frac 0.08 -> 0.05 (dist 2.80 m: safe).
-        const r = reframe(drift(V(14.6, 1.65, -8.0).lerp(V(16.0, 1.45, -9.3), k), t, 1.1), V(18.5, 1.0, -10.8), 38 + 6 * k, wk, 0.05);
+        // violations, worst x0 -242 at f1237). New: LONG dolly 5.68 -> 2.80 m (x2.03) with fov
+        // FLAT at 38 - draft17 proved the +6k zoom-OUT eats the dolly's pixel change (s37-40
+        // 5.3-5.9 with it). TRUE head r 0.2786: end rp_1080 354, box y 271-1079 at cy 675
+        // (head 1.272 aims 285 px above centre over tgt y 1.00), T margin 58 px at hand 0.6
+        // (swing 37 px), G margin 166 px, x 149-931. whip frac 0.05 (dist 2.80 m: safe).
+        const r = reframe(drift(V(13.9, 1.7, -7.5).lerp(V(16.0, 1.45, -9.3), k), t, 1.4), V(18.5, 1.0, -10.8), 38, wk, 0.05);
         return { pos: r.pos, tgt: r.tgt, fov: r.fov };
       },
       act: (t, f) => f.put('doctor', V(18.5, 0, -10.8), {
@@ -494,7 +498,7 @@ function shots(): Shot[] {
         // 0.48 m from the wall - the drift (amplitude 0.117 m) then exceeded the 0.11 m view
         // width and the framing wandered off the paper edge (measured: post-whip frames
         // green_frac 0.98 -> 0.20-0.47). Whip removed; travel+zoom carry the motion.
-        return { pos: drift(V(0.75, 1.55, -7.15).lerp(V(1.65, 1.42, -7.8), k), t, 0.9), tgt: V(1.15, 1.45, -8.23), fov: 35 - 9 * k };
+        return { pos: drift(V(0.75, 1.55, -7.15).lerp(V(1.65, 1.42, -7.8), k), t, 1.2), tgt: V(1.15, 1.45, -8.23), fov: 35 - 14 * k }; // round 12 (s41-42 = 8.9): fov -14k, drift 1.2 - no head in this shot; NO pos.lerp toward tgt (round-9 lesson)
       },
     },
     {
@@ -530,7 +534,7 @@ function shots(): Shot[] {
       cam: (t) => {
         const k = remap(t, W.fashion, W.payoff); // linear camera velocity
         const wk = smoothstep(at('today'), at('today') + 0.25, t);
-        const r = reframe(drift(V(1.15, 1.5, -7.5).lerp(V(2.05, 1.7, -6.1), k), t, 1.0), V(1.15, 1.4, -8.23), 34 + 12 * k, wk, 0.18); // round 8: travel x1.35, zoom-out +12k
+        const r = reframe(drift(V(1.15, 1.5, -7.5).lerp(V(2.05, 1.7, -6.1), k), t, 1.6), V(1.15, 1.4, -8.23), 34 + 20 * k, wk, 0.18); // round 12 (s49-52 = 8.0-8.7): zoom-out 20k, drift 1.6 - no heads in this shot
         return { pos: r.pos, tgt: r.tgt, fov: r.fov };
       },
     },
@@ -544,7 +548,7 @@ function shots(): Shot[] {
         // V5: whip-in on "Perfectly fine" (t=38-40s windows measured 4.0-5.4 draft)
         const wk = smoothstep(at('Perfectly'), at('Perfectly') + 0.25, t);
         // round 2 motion: travel x1.6 (fov zoom-in kept at -8k: stamp beat has tight top margins)
-        const r = reframe(drift(V(15.6, 1.42, -8.45).lerp(V(16.85, 1.18, -9.5), k), t, 1.2), V(17.6, 0.75, -9.9), 44 - 8 * k, wk, 0.22);
+        const r = reframe(drift(V(15.6, 1.42, -8.45).lerp(V(16.85, 1.18, -9.5), k), t, 1.8), V(17.6, 0.75, -9.9), 44 - 16 * k, wk, 0.22); // round 12 (s56 = 6.6): fov -16k, drift 1.8 - the doctor's head centre stays off-frame (draft17/18 manifests: 0 heads logged)
         return { pos: r.pos, tgt: r.tgt, fov: r.fov }; // FIX PASS 2 #3 (motion boost)
       },
       act: (t, f) => {
@@ -585,11 +589,13 @@ function shots(): Shot[] {
       // 13 END CARD - the tagline, then 5 frames of the ECU framing so the Short loops clean.
       id: 'end-card',
       a: W.card, b: W.end - 0.16, look: LOOKS.card,
-      hand: 0.4,
+      hand: 0.9,
       cam: (t) => {
         const k = remap(t, W.card, W.end - 0.16); // linear camera velocity
         // round 2 motion: travel x1.7 (fov frozen: doctor head grows on zoom-in)
-        return { pos: drift(V(17.6, 1.48, -7.6).lerp(V(16.45, 1.2, -8.85), k), t), tgt: V(17.3, 1.0, -9.9), fov: 44 - 10 * k }; // round 5: travel x2, zoom -10k
+        // round 12 (s60 = 6.75): drift 1.8 + hand 0.9 - fov untouched (zoom-in could pull
+        // the off-frame doctor head centre back inside the QA gate)
+        return { pos: drift(V(17.6, 1.48, -7.6).lerp(V(16.45, 1.2, -8.85), k), t, 1.8), tgt: V(17.3, 1.0, -9.9), fov: 44 - 10 * k }; // round 5: travel x2, zoom -10k
       },
       act: (t, f) => {
         placeCatPaw(f, t, V(17.6, 0, -9.9), -0.5);

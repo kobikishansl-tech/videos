@@ -405,3 +405,29 @@ Predicted effect: lifting the 12 boostable weak seconds from ≈6.7 to ≈9.5 ad
   head ~610 px; tgt y 1.10 -> 0.92 (head centre 132 px above frame centre). Worst case
   (handheld swing 61 px + kick shake 30 px) y1 = 1224 < 1245, y0 = 432 > 230.4,
   x0 136 / x1 944. Kick shake 0.05/0.04 -> 0.035/0.028.
+
+## Rounds 11-12 (draft17-19): the motion ceiling
+
+### Motion-gate calibration #8: YDIF is ~scale-invariant; the draft/final gap is blur + encode
+- Hypothesis "refs measure ~15% higher at 576p (aliasing inflation)" was WRONG. Measured:
+  m1_final (V7, 1080p CRF18) YDIF 8.15 native vs 7.86 downscaled to 576x1024 (-3.6%).
+  YDIF barely depends on measurement scale. qa.py now measures every video at 576x1024
+  (the refs' native scale) so refs and ours share one ruler - but the ruler was not the problem.
+- The 0.82 draft->final ratio decomposes (controlled experiment, hist range f1108-1237):
+  q1 motion blur (2 subframes) costs 8% (q0 5.15 vs q1 4.74 = 0.920); the remaining ~11%
+  is resolution/encode (full-res 1080 CRF18 vs the 540-upscaled CRF16 draft).
+- Gate stays absolute: MOTION_MEAN_MIN 9.0 (the brief's target vs refs 8.4-12.0).
+
+### Boost rounds 11-12 (per-second YDIF profile driven)
+- draft17 10.24 / draft18 10.21 / draft19 10.25 (at 576) - the film's frame-to-frame
+  change is pinned at ~10.2 draft. Boosts applied: hist long-dolly (net scale 2.03x),
+  pov fov/drift/bow + post-whip crane, gag2 zoom-out 9k, gag2-b travel, payoff fov -16k,
+  card drift 1.8, napoleon fov -14k, fashion zoom-out 20k, follow fov -13k.
+- Response is real but sub-linear (+0.1-0.5 per weak second, not the predicted +2-5):
+  frame-to-frame change in this engine is capped by SET DENSITY, not camera speed.
+  Sparse flat-shaded sets have too few textured pixels for parallax to register as
+  luma deltas. This is Section 10's realism check arriving as a number: the refs'
+  8.4-12.0 comes from dense painterly sets where any camera move changes half the frame.
+- Head-safe: ZERO violations across all 1842 frames in drafts 17, 18 AND 19.
+- Margin budgets measured (draft18): papers G:1px, parlour-b L:12, family L:7 are at
+  their limits - those shots are frozen; hist/stamp have 80-200 px of slack.
