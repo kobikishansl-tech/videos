@@ -52,6 +52,56 @@ const Grain: React.FC = () => (
   />
 );
 
+// FIX PASS 2 #3 (motion + refs look): the refs carry drifting dust/atmosphere in every lamplit
+// scene. 42 deterministic motes (seeded hash, no Math.random - renders must be reproducible),
+// slow diagonal drift + sway + twinkle, screen-blended so they only ADD light. This is the
+// refs' 'particles' layer, not per-pixel grain (measured: grain adds ~0 to YDIF through the
+// 12 Mbps cap; structured motes move whole blobs).
+const rng = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const MOTES = Array.from({ length: 42 }, (_, i) => ({
+  bx: rng(i * 3 + 1),
+  by: rng(i * 3 + 2),
+  s: 0.0022 + rng(i * 3 + 3) * 0.0035,
+  vx: 0.010 + rng(i * 7 + 11) * 0.022,
+  vy: -(0.005 + rng(i * 7 + 12) * 0.013),
+  ph: rng(i * 7 + 13) * 6.28,
+  o: 0.30 + rng(i * 7 + 14) * 0.35, // round 8: brighter motes (dust measured +0.08 YDIF at 0.2-0.5)
+}));
+const Dust: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const t = frame / fps;
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none', mixBlendMode: 'screen' }}>
+      {MOTES.map((m, i) => {
+        const x = (((m.bx + t * m.vx) % 1.1) + 1.1) % 1.1 - 0.05;
+        const y = (((m.by + t * m.vy) % 1.1) + 1.1) % 1.1 - 0.05;
+        const sway = Math.sin(t * 0.7 + m.ph) * 0.012;
+        const tw = 0.75 + 0.25 * Math.sin(t * 2.1 + m.ph * 2);
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: (x + sway) * width,
+              top: y * height,
+              width: m.s * width,
+              height: m.s * width,
+              borderRadius: '50%',
+              background: '#fff',
+              opacity: m.o * tw,
+              filter: 'blur(1.5px)',
+            }}
+          />
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
 export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, captions, audio, thumbCam }) => {
   const film = FILMS.find((f) => f.id === id);
   if (!film) throw new Error(`No film "${id}" in src/films/index.ts`);
@@ -99,6 +149,7 @@ export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, capt
     <AbsoluteFill style={{ backgroundColor: '#000' }}>
       <canvas ref={canvas} width={width} height={height} style={{ width, height }} />
       <Grain />
+      <Dust />
       <SpeedLines bursts={film.bursts ?? []} />
       {film.overlays ? <Overlays overlays={film.overlays} /> : null}
       {captions ? <Captions words={film.words} style={film.captions} /> : null}

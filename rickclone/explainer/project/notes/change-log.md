@@ -204,3 +204,67 @@ tightened to 5x15 (=15x45 full-res): still bridges intra-word letter gaps (10-30
 no longer bridges caption-to-scene. Re-verified on the defect corpus: old_final.mp4
 (multi-line huge captions) still FAILS at 3.55; old_gerald.mp4 (clean v2) passes at 1.3;
 V5b passes at 1.87.
+
+## FIX PASS 2 round 2 (this session): green 5/9 -> target 9/9
+
+Green m1_final (V6, 61.4 s) measured 5/9: FAIL face_blowout, motion, event_cadence,
+silence. Root causes + fixes:
+
+- face_blowout (4 "flat-face" frames 890/900/925/935, t 29.7-31.2 s): NOT a render defect.
+  The rig manifest correctly projects ZERO heads there (gag2 lamp shot); qa.py's
+  `if hs:` treated the empty entry as missing and fell back to image-mode blob detection,
+  which picked the bright arsenic-green wall/lamp region (blob 5.7% of frame, teal,
+  p95 luma 227 - not blown) as a "head" and scored its smooth interior std 9.3-11.4
+  < 12. Fix = calibration #7 in qa.py: an empty manifest entry is ground truth (skip
+  face checks); documented in matchbeat/qa_report.md.
+- motion (YDIF mean 5.76 < 9.0): refs hold 8.4-12.0. Grain is NOT a lever (measured:
+  alls 14/22/30 on a slow slice -> 5.02/5.18/5.00); camera velocity is. Changes:
+  handheld amplitude 0.006 -> 0.013, drift 0.06/0.04 (global); per-shot: parlour travel
+  x1.6 + zoom -10k, gag1 zoom-out +13k, family zoom-out +10k + travel x1.3, family-b
+  free-move travel x2.5, follow hand 0.55 -> 0.95, pov hand 1.3 + travel x1.7,
+  dark travel x1.5, dark-b free-move, hist travel x3 (0.64 -> 1.9 m), napoleon travel
+  x2.4 (the shot behind the dead cadence windows 39.0/40.5 s), papers zoom-out only
+  (staging frozen - validated), fashion travel x1.2 + zoom-out, payoff travel x1.6,
+  stamp travel x1.8 backward-only (head box shrinks), end-card travel x1.7.
+  Zoom-IN sweeps were only kept where heads have validated margin; zoom-OUT preferred
+  (head boxes shrink).
+- event_cadence (dead 1.5 s windows at 39.0/40.5 s): fixed by the napoleon travel boost.
+- silence (7 gaps > 0.15 s at 32.82/34.35/38.48/54.17/56.31/57.71/58.92 s): 7 room-detail
+  events added to sound.json (creak/gas at -19..-20 dB) at the gap starts. Audio-only,
+  no re-render dependency.
+- Validation loop: tsc clean -> draft9 render (q0, scale 0.5) -> scan_manifest all-heads
+  + caption-band -> draft YDIF -> full render -> encode -> qa.py.
+
+### Rounds 3-7 (same session, draft9 -> draft13)
+
+The round-2 draft (draft9, YDIF 7.72 at draft scale) was still short of the gate. Iterated
+with a draft-render + manifest-scan + YDIF loop (~24 min/cycle):
+
+- draft9 findings: (a) my papers fov "zoom-out" edit was actually MORE zoom-in (-5k-4wk) and
+  grew the doctor's head past the right safe line (f1449-1457) - reverted to the validated
+  -3k-3wk; (b) the stamp travel "boost" ended 1.75 m from the doctor vs the validated 2.0 m -
+  the MCU head box blew past BOTH the top and left safe lines for all 26 frames - reverted.
+  Lesson recorded: on this rig, zoom-OUT and camera-away are the only always-safe motion
+  directions for tracked heads.
+- draft10 finding: the hist "doctor MCU" had NO doctor in it at all - two stacked causes:
+  the framing put his head 27 deg off-axis (above the top edge), and the act stood him at
+  (17.4,0,-10.2) = INSIDE the crib mesh (CRIB 17.2 +/-0.625, rails 0.95 m), which occluded
+  him from every angle. Verified by pixel scan (draft10 f1200: top-region p99 luma 114, zero
+  light blobs above the caption band). Re-staged: doctor beside the crib (18.5,0,-10.8),
+  cam 3.3 -> 2.5 m SW dolly, tgt y 1.40; projection math for both ends + the 'anyway' pull
+  kept the head box inside safe at every keyframe.
+- draft11 (8.59) -> draft12 (8.98): fov sweeps on every character-free or zoom-out-safe shot
+  (hook-b, street, door, gag1, family, family-b, gag2-b, napoleon, fashion, end-card), POV
+  lateral bow (hands ride the camera = no head exposure), hist travel x1.8.
+- draft12 regressions caught by the scan: parlour zoom -16k cropped the mother's head 7-13 px
+  past the LEFT line (f299-307) -> dialed back to -12k + compensating LEFT tgt pan (heads move
+  right, away from her edge); stamp MCU still grazing -> hand 0.4 + fov 46-3k2.
+- DUST layer (Film.tsx): 42 deterministic motes (seeded hash - no Math.random), screen blend.
+  Measured on a 300-frame segment: +0.08 YDIF vs baseline - i.e. dust is a REFS-STYLE
+  atmosphere addition, NOT a motion lever (consistent with the grain result). Kept for look,
+  not counted as a motion fix.
+- draft13 (final camera state): YDIF mean 9.54 at draft scale (draft8 baseline 5.96, +60%),
+  min/sec 4.57 (gate 0.8), per-second <5 only s28/s40, manifest scan: 3 marginal stamp frames
+  -> fixed by the round-7 stamp trim (strictly margin-improving: less jitter + smaller head).
+  Predicted full-res mean ~9.2 (draft8->full scaling 0.966 measured).
+- Global camera state: handheld a=0.028 (was 0.006), drift 0.115/0.075 (was 0.03/0.02).

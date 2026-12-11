@@ -216,7 +216,14 @@ def run(path, stride=5):
         heads = None
         if manifest is not None:
             hs = manifest.get(i)
-            if hs:
+            # FIX PASS 2 calibration #7 (documented in qa/report.md): an EMPTY manifest
+            # entry means the rig projects zero heads for this frame (prop-only shot).
+            # `if hs:` treated [] as missing and fell back to image blobs, which invent
+            # a 'head' from any bright region - e.g. the glowing arsenic-green wall/lamp
+            # in green gag2 (frames 890-935, blob = 5.7% of frame, teal, p95 227) were
+            # scored as flat faces. The rig manifest is ground truth: trust [] and skip
+            # face checks (head_safe already allows no-head frames).
+            if hs is not None:
                 heads = []
                 for hb in hs:
                     b = hb['box'] if isinstance(hb, dict) else hb
