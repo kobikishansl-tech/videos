@@ -315,3 +315,93 @@ statement: at 1080p our 8.15 corresponds to ≈9.5 measured at the refs' native 
 refs' 8.4–12.0 band. If the user re-attaches Ref-1..6.mp4, we will re-measure them upscaled and
 settle this definitively. Meanwhile we continue pushing genuine camera motion toward the 9.0-at-1080p
 gate (draft15 target ≥10.5 draft-scale).
+
+## Round 9 (draft15 → draft16) — THE W.NAP ANCHOR BUG (most serious defect found in this pass)
+
+**Symptom chain (all measured, not eyeballed):**
+1. draft15 manifest: gag1/family/follow/pov/gag2/gag2-b/dark/dark-b/hist/napoleon/fashion/payoff/
+   end-card logged ZERO head rows — the head-safe gate was blind for 34 s of the film.
+2. qa.py motion per-second profile: s35–43 measured 5.4–13.1 YDIF against a shot (napoleon) that
+   should only occupy 41.26–44.42.
+3. Green-fraction scan of draft15.mp4 (1 fps): t=35–43 green 0.96–0.99 (napoleon's paper ECU where
+   dark-b/hist should be), and the "room" shots at t=12–31 measured green 0.44–0.60 vs 0.00–0.02
+   for the clean first-half shots — the whole middle was washed with napoleon's ECU.
+
+**Root cause (verified by instrumented render):** `W.nap = at('Even')` resolves occurrence #0
+("even the candy wrappers", 10.24 s) but the comment on the line says "this is #1" ("Even
+Napoleon's…", 41.26 s). With W.nap = 10.24:
+- hist's range [36.92, 10.24) was EMPTY → the history-coda shot NEVER RENDERED in any draft or in
+  the delivered V7. Three rounds of hist re-staging (rounds 2–3) were validated against a shot
+  that could not appear — the scans were measuring napoleon pixels labelled "hist".
+- napoleon's range [10.24, 44.42) matched every middle frame; because renderShot calls run in array
+  order and napoleon is late in the array, its renderShot ran LAST on those frames: it cleared
+  `placed` (it has no act), hid the whole cast, and blanked the QA head manifest. The visible frame
+  was the additive accumulation of the real shot AND napoleon's bright green ECU (the accumulator
+  is CustomBlending One/One AddEquation — multiple matching shots SUM).
+
+**Fix:** `W.nap = at('Even', 1)` (commit aa71921). Verified: node print W.nap = 41.26; stills at
+f480 (family, green 0.58 → 0.10 — the wash is gone), f1150/f1200 (hist now renders; the doctor's
+cream shirt is a 4.8–10.3% pixel cluster centered mid-frame), f1315/f1320 (napoleon green 1.00
+through its corrected window).
+
+**Second defect found in the same pass:** napoleon's 'glowed' whip (pos.lerp toward tgt, frac 0.25)
+pushed the camera to 0.48 m from the wall — where the drift amplitude (0.117 m) exceeds the 0.11 m
+view width, so the framing wandered off the paper edge (measured: green 0.98 pre-whip → 0.20–0.47
+post-whip). Whip removed; the shot keeps travel x2.4 + zoom 35−9k over its corrected 3.16 s window.
+
+**Lesson (pipeline rule):** every shot range must be asserted disjoint and covering at build time.
+Added to the round-9 commit; a shot-range sanity check (gaps/overlaps at 1/30 s resolution) belongs
+in the QA harness — the head-manifest per-shot coverage table (frames_with_heads per shot) is the
+cheap detector: any shot with characters staged but zero head rows is either out-of-frame staging
+(legal) or a range bug (this bug).
+
+## Round 9 motion boosts (per-second targeting instead of another global amplitude push)
+
+draft15 per-second YDIF (qa.py): mean 9.94, but 13 seconds below 7.5 concentrated in
+pov s28 (4.76), hist s38–40 (6.46/7.29/5.44), door s06–07 (6.88/7.20), parlour-b s11 (6.76),
+gag1 s14 (7.21), follow s19 (7.39), gag2-b s32 (7.28), napoleon s41 (7.21), payoff s56 (6.23),
+end-card s60 (6.42). Boosts applied where the head-safe margins allow (zoom-out and camera-away are
+the only directions that help every head at once): pov fov 58−26k + drift 1.8 (hands-only shot),
+door fov 40+11k + hand 0.9, parlour-b fov 36−15k (no cast), gag1 fov 44+20k (cast out-of-frame),
+follow hand 1.8 (no cast), gag2-b fov 40−16k (cat ECU). hist re-measured this draft (it finally
+renders); payoff/end-card left for the next round if the mean still falls short.
+
+Predicted effect: lifting the 12 boostable weak seconds from ≈6.7 to ≈9.5 adds ≈+0.55 draft mean
+(9.94 → ≈10.5) ≈ 9.0 at full-res q1 encode scale.
+
+## Round 10 (draft16 post-mortem)
+
+### The "55 flat-face frames" were a QA HARNESS BUG, not a film defect
+- draft16.mp4 is a 1080x1920 container (Remotion always outputs the composition size);
+  the browser draws the WebGL canvas at composition.width x --scale = 540 for drafts.
+  qaBoxes() emits boxes in the BROWSER's space (core.W/H = 540x960 at --scale 0.5).
+- qa.py scaled boxes by `1080 / videoW` = 1.0 for the draft -> measured the inner-face
+  metric on a dark wall region offset by half the frame. Measured "face" luma mean 27-31,
+  std 2.5-4.1 on hist/papers frames -> 55 false flat-face frames and a false conclusion
+  that "the doctor's face is nearly black".
+- Ground truth (boxes x2, the correct 1080-space mapping, verified against bright-pixel
+  clusters: head at cx 496-577, cy 1196-1204): inner-face std 91.0-97.3, mean 131-143,
+  blow% 0-5 across all sampled hist/papers frames. The doctor's face was ALWAYS readable.
+- Fix: render.mjs now writes a manifest header {"f":-1,"renderW":<browser width>};
+  qa.py scales manifest boxes by 1080/renderW (falls back to video width for old
+  manifests). Pipeline rule: every draft-space coordinate MUST be tagged with the space
+  it lives in - never infer it from the container.
+- Residual real signal: hist f1175 blow 4.96% / f1205 3.65% (>=3% gate) at half-res + CRF16 -
+  re-measure on the full-res render before treating as a defect (draft aliasing inflates
+  highlight fractions; the gate was calibrated at full-res).
+
+### hist re-staging (round 10)
+- draft16: 40 SAFE (worst x0 -242, head grew to 1470 px) + 79 GLYPH violations; s37-41
+  YDIF 4.48-6.25. Cause: fov 42-16k zoom-IN cancelled the dolly-in - net scale 1.05x
+  (nothing moves) while the head kept growing into the safe lines.
+- Fix: long dolly 4.84->2.80 m + zoom-OUT 38->44 (net scale 1.6x = motion without head
+  growth), tgt y 1.4 -> 1.0 (head centre aims 31 px above frame centre), whip frac
+  0.08 -> 0.05. Computed: end head box 718-1202 (43 px glyph margin), start 791-1091.
+
+### stamp re-staging (round 10)
+- draft16: 14 SAFE violations (worst x1 1027 vs 993.6 at f1784). The 885 px MCU head is
+  nearly as wide as the 907 px safe band - no jitter budget can save it.
+- Fix: end the dolly farther (18.3,1.5,-9.15 = 2.19 m vs 2.04) + fov 46-5k2 (end 41) =
+  head ~610 px; tgt y 1.10 -> 0.92 (head centre 132 px above frame centre). Worst case
+  (handheld swing 61 px + kick shake 30 px) y1 = 1224 < 1245, y0 = 432 > 230.4,
+  x0 136 / x1 944. Kick shake 0.05/0.04 -> 0.035/0.028.

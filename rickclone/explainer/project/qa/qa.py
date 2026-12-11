@@ -111,11 +111,19 @@ def sample_frames(path, stride=5, width=360):
 
 
 def load_manifest(path):
-    """<basename>.qa_head.jsonl next to the video -> {frame_index: [boxes]}."""
+    """<basename>.qa_head.jsonl next to the video -> (renderW, {frame_index: [boxes]}).
+
+    Round 10: the manifest may open with a header line {"f": -1, "renderW": N} written by
+    render.mjs - the width the browser actually drew at (composition.width * --scale).
+    Draft renders draw at 540 but the mp4 container is 1080x1920, so boxes must be
+    scaled by 1080/renderW, NOT by 1080/videoW (which is 1.0 for the upscaled draft and
+    measured dark wall instead of the head: 55 false flat-face frames on draft16).
+    Old manifests without a header fall back to the video width (full-res renders)."""
     base = os.path.splitext(path)[0]
     for cand in (base + '.qa_head.jsonl',):
         if os.path.exists(cand):
             m = {}
+            render_w = None
             with open(cand) as f:
                 for line in f:
                     line = line.strip()
@@ -123,11 +131,17 @@ def load_manifest(path):
                         continue
                     try:
                         d = json.loads(line)
+                    except Exception:
+                        continue
+                    if d.get('f') == -1 and d.get('renderW'):
+                        render_w = float(d['renderW'])
+                        continue
+                    try:
                         m[int(d['f'])] = d.get('heads', [])
                     except Exception:
                         continue
-            return cand, m
-    return None, None
+            return (cand, render_w, m)
+    return None, None, None
 
 
 def head_blobs(ch, sat):
@@ -199,8 +213,8 @@ def run(path, stride=5):
     res['checks']['spec'] = ok_spec
     res['detail']['spec'] = spec
 
-    manifest_file, manifest = load_manifest(path)
-    res['detail']['mode'] = 'rig' if manifest else 'image'
+    manifest_file, manifest_render_w, manifest = load_manifest(path)
+    res['detail']['mode'] = 'rig' if manifest is not None else 'image'
     res['detail']['manifest'] = manifest_file
 
     # ---------- frame-sampled character + caption checks ----------
@@ -212,7 +226,12 @@ def run(path, stride=5):
     for i, fps, bgr in sample_frames(path, stride):
         n += 1
         H, W = bgr.shape[:2]
-        scale = 1080 / W  # manifest boxes are in output px
+        # round 10: manifest boxes are in the browser's render space (composition.width *
+        # --scale, recorded in the jsonl header). Scale THEM to output px; the old
+        # `1080 / W` (video width) is 1.0 for the upscaled 540-wide draft render and
+        # measured the wrong region (55 false flat-face frames on draft16).
+        box_w = manifest_render_w if (manifest is not None and manifest_render_w) else W
+        scale = box_w / W  # multiply boxes by this to reach output px
         heads = None
         if manifest is not None:
             hs = manifest.get(i)

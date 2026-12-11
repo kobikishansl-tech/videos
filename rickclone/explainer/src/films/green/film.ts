@@ -465,12 +465,17 @@ function shots(): Shot[] {
         // draft10 finding: even with the head-angle fixed the doctor was STILL invisible -
         // the old act stood him at (17.4,0,-10.2), which is INSIDE the crib (CRIB 17.2 +/-0.625,
         // rails 0.95 m): the crib mesh occluded him from every angle (draft10 f1200: top-region
-        // p99 luma 114, zero light blobs = nothing but the doctor-shaped hole). New staging:
-        // doctor beside the crib at (18.5,0,-10.8), cam SW of him 3.3 -> 2.5 m, tgt y 1.40;
-        // projection math: start head box 951-1193 (52 px clear of the caption line), end box
-        // 551-955, 'anyway' pull (frac 0.08) end box 463-953 - all inside safe, fov 42->34
-        // still gives the 5%/s scale change.
-        const r = reframe(drift(V(15.6, 1.6, -8.3).lerp(V(16.8, 1.42, -9.4), k), t, 1.1), V(18.5, 1.4, -10.8), 42 - 16 * k, wk, 0.08); // round 8 (head box had 200+ px slack at -14k)
+        // p99 luma 114, zero light blobs = nothing but the doctor-shaped hole). Doctor beside
+        // the crib at (18.5,0,-10.8) ever since.
+        // round 10 RE-STAGING (draft16: old 42-16k zoom-IN cancelled the dolly-in - net scale
+        // 1.05x, s37-41 YDIF 4.48-6.25 - and the head grew to 1470 px: 40 SAFE + 79 GLYPH
+        // violations, worst x0 -242 at f1237). New: LONG dolly 4.84 -> 2.80 m (x1.73) with a
+        // zoom-OUT 38->44 (x0.93), net scale 1.6x = real motion, and the head SHRINKS toward
+        // the end (fov-3.5 whip included): end head box 718-1202 px (43 px glyph margin,
+        // 242 px radius vs the old 735), start 791-1091. tgt y 1.00 puts the head centre 31 px
+        // above frame centre so the handheld swing (~50 px peak at hand 0.8) cannot reach the
+        // 1245 glyph line or the 230.4 top line. whip frac 0.08 -> 0.05 (dist 2.80 m: safe).
+        const r = reframe(drift(V(14.6, 1.65, -8.0).lerp(V(16.0, 1.45, -9.3), k), t, 1.1), V(18.5, 1.0, -10.8), 38 + 6 * k, wk, 0.05);
         return { pos: r.pos, tgt: r.tgt, fov: r.fov };
       },
       act: (t, f) => f.put('doctor', V(18.5, 0, -10.8), {
@@ -553,23 +558,23 @@ function shots(): Shot[] {
       // 12 STAMP - punch-in on the doctor, the stamp slams with a camera kick (refs: payoff whip)
       id: 'stamp',
       a: W.stamp, b: W.card, look: LOOKS.dim,
-      hand: 0.45, aperture: 1.6, // round 9: draft15 still had x0 66/67 (f1739/1744) + x1 1008 (f1757) - the 885 px MCU head is nearly as wide as the 907 px safe band, so jitter must shrink AND the head must shrink: fov -6k2 -> -9k2 (head ~7.5% smaller at the end = ~65 px more L/R margin) + hand 0.45 (jitter -18%)
+      hand: 0.35, aperture: 1.6, // round 10: swing budget shrunk to fit the TRUE head size (see below)
       cam: (t) => {
         const kick = Math.max(0, 1 - (t - (W.card - 0.12)) / 0.1);
-        const shake = kick > 0 ? V(noise1(t * 60, 35) * 0.05 * kick, noise1(t * 55, 36) * 0.04 * kick, 0) : V(0, 0, 0);
+        const shake = kick > 0 ? V(noise1(t * 60, 35) * 0.025 * kick, noise1(t * 55, 36) * 0.02 * kick, 0) : V(0, 0, 0);
         const k = easeOutCubic(remap(t, W.stamp, W.stamp + 0.5));
         const k2 = remap(t, W.stamp + 0.5, W.card); // linear camera velocity
-        // round 2 motion: travel REVERTED to the validated path (draft9 scan: the longer
-        // (18.35,-8.1)->(17.55,-8.9) pull ended 1.75 m from the doctor vs the validated 2.0 m -
-        // the MCU head box blew past BOTH the top safe line (y0 214 < 230.4) and the left line
-        // (x0 39 < 86.4) for all 26 frames of the shot, f1739-1784). fov stays -6k2 (draft3: -7k2
-        // put the head top 4-14px over the line); the motion gain here comes from the global
-        // handheld/drift boost instead.
-        // round 8 revert: tgt y back to 1.10 and fov back to the validated 46-6k2 (draft11
-        // staging: head ~40 px higher, box ~2.4% smaller = L/R margin back; the -3k2 zoom-in
-        // made the 875px MCU head BIGGER and re-lost the line). Motion loss on this shot is
-        // accepted - it is a 1.8 s beat and the global drift 0.13/0.085 still moves it.
-        return { pos: drift(V(18.1, 1.5, -8.3).lerp(V(17.7, 1.45, -8.7), k), t).add(shake), tgt: V(16.5, 1.10, -10.3), fov: 46 - 9 * k2 }; // round 9: zoom-OUT to end fov 37 (the only always-safe direction for a head this wide)
+        // round 10 ROOT CAUSE (changes rounds 3-9): Actor world height is NOT spec.height -
+        // cast.ts scales it by H/(FEET-(HEAD_Y-HEAD_R)) = 1024/832 = 1.2308. The doctor is
+        // 1.908 u tall: head centre y 1.272 (not 1.033), r 0.2786 (not 0.226). Every previous
+        // staging was computed against a head 23% too small - that is why the MCU kept
+        // "mysteriously" re-crossing the lines. Verified against r10hist/r10stamp manifests:
+        // rig cy 546-547 matches the 1.272 model to 1 px (the 1.033 model was off by 260 px).
+        // Staging with the TRUE head (rp_1080 = 345 at end): end dolly (18.45,1.5,-9.3) =
+        // 2.38 m + fov 46-5k2 (end 41) -> head 690 px; tgt y 1.10 centres the head between
+        // the top line and the glyph line (cy 771): worst case y0 365 / y1 1177 (68 px glyph
+        // margin), x 119-961 (33 px margins) with swing 47 px (hand 0.35) + kick 29/23 px.
+        return { pos: drift(V(18.1, 1.5, -8.3).lerp(V(18.45, 1.5, -9.3), k), t).add(shake), tgt: V(16.5, 1.10, -10.3), fov: 46 - 5 * k2 };
       },
       act: (t, f) => f.put('doctor', V(16.5, 0, -10.3), {
         face: 'smirk', arms: 'hips', turn: 0.8, look: 0.45, blink: blink(t),

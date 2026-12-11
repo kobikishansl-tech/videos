@@ -28,18 +28,29 @@ try {
   // FIX PASS 2 QA sidecar: the rig's projected head boxes per frame (see Film.tsx QA_HEAD lines)
   const manifest = path.join(dir, `${opt('--name', 'draft')}.qa_head.jsonl`);
   let mf = null;
+  const openManifest = () => {
+    if (mf) return mf;
+    mf = fs.openSync(manifest, 'w');
+    fs.writeSync(mf, JSON.stringify({ f: -1, renderW, heads: [] }) + '\n');
+    return mf;
+  };
   const onBrowserLog = (log) => {
     const t = typeof log === 'string' ? log : log?.text ?? '';
     const i = t.indexOf('QA_HEAD ');
     if (i < 0) return;
-    if (!mf) mf = fs.openSync(manifest, 'w');
-    fs.writeSync(mf, t.slice(i + 8).trim() + '\n');
+    fs.writeSync(openManifest(), t.slice(i + 8).trim() + '\n');
   };
   const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts'), publicDir: path.resolve('public') });
   // sandbox: use an external headless chromium when provided (no Chrome for Testing download)
   const browserExecutable = process.env.REMOTION_CHROME || undefined;
   const chromiumOptions = { gl: process.env.REMOTION_GL || 'angle' };
   const composition = await selectComposition({ browserExecutable, serveUrl, id, inputProps, chromiumOptions });
+  // FIX PASS 2 round 10: the manifest header records the RENDER width the browser drew at
+  // (composition.width * scale). qa.py needs it: draft renders (--scale 0.5) emit boxes in
+  // 540-space while the mp4 container is 1080x1920, and the old `scale = 1080/W` guess
+  // (=1 for the upscaled draft) measured dark wall instead of the head - 55 false
+  // flat-face frames on draft16. Full-res renders keep working via the same header.
+  const renderW = Math.round((composition.width ?? 1080) * inputProps.scale);
   const from = opt('--from', null);
   const to = opt('--to', null);
   const t0 = Date.now();
@@ -65,7 +76,7 @@ try {
       }
     },
   });
-  if (mf) fs.closeSync(mf);
+  if (mf) fs.closeSync(mf); else fs.closeSync(openManifest());
   console.log(`\n${output} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 } catch (err) {
   // a failed render must stop the loop's next step (the mix), loudly
