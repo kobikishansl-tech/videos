@@ -40,7 +40,7 @@ export const LAMP: Look = {
   hemiSky: '#6a5638', hemiGround: '#332617', hemi: 1.0, envKind: 'lamp', env: 0.7,
   key: 2.2, keyColor: '#ffca7a', keyDir: LAMP_DIR,
   fog: '#241a10', fogDensity: 0.028, clear: '#1d1409', tint: [1.04, 0.98, 0.9],
-  ink: 0.5, bloom: 0.3, bloomThreshold: 0.85,
+  ink: 0.5, bloom: 0.15, bloomThreshold: 1.05, // FIX PASS 2 #1: thr>=1.0, strength<=0.15 - the white head must never feed bloom
   grade: { exposure: 0.98, lift: 0.05, gain: 1.0, sat: 1.35, contrast: 1.06 },
   shadow: [8, -10, 20],
   sky: { top: '#0d1420', horizon: '#26303a', bottom: '#141a1e', clouds: 0.2, cloudCol: '#3a424c', stars: 0.35, moon: 0.8, bands: 0 },
@@ -51,7 +51,7 @@ export const DARK: Look = {
   hemiSky: '#20242e', hemiGround: '#0c0d10', hemi: 1.2, envKind: 'dark', env: 0.55,
   key: 1.75, keyColor: '#9ab4d8', keyDir: MOON_DIR,
   fog: '#0a0c10', fogDensity: 0.05, clear: '#08090c', tint: [0.9, 0.95, 1.12],
-  ink: 0.62, bloom: 0.42, bloomThreshold: 0.7,
+  ink: 0.62, bloom: 0.15, bloomThreshold: 1.0, // FIX PASS 2 #1
   grade: { exposure: 0.92, lift: 0.045, gain: 1.0, sat: 0.9, contrast: 1.12 },
   shadow: [17, -10, 10],
   sky: { top: '#070b14', horizon: '#1a2330', bottom: '#0c1014', clouds: 0.12, cloudCol: '#2a323c', stars: 0.6, moon: 1, bands: 0 },
@@ -63,7 +63,7 @@ export const DARK: Look = {
 export const LAMP_DIM: Look = {
   ...LAMP,
   hemi: 0.48, env: 0.34, key: 0.92, lamp: 0.38, // ACES compresses highlight cuts - dim the lights, not just exposure
-  grade: { ...LAMP.grade, exposure: 0.78 }, bloomThreshold: 0.9,
+  grade: { ...LAMP.grade, exposure: 0.78 }, bloomThreshold: 1.0, // FIX PASS 2 #1
 };
 
 // Mid rig for the end-card: dark enough to sit under the tagline, bright enough to stay

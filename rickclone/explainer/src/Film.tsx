@@ -81,6 +81,10 @@ export const FilmPlayer: React.FC<FilmProps> = ({ film: id, quality, scale, capt
     const h = delayRender(`frame ${frame}`);
     try {
       engine.frame(frame / fps, fps, quality);
+      // FIX PASS 2 QA sidecar: the rig's projected head boxes for this frame. render.mjs
+      // captures these console lines into <name>.qa_head.jsonl (onBrowserLog).
+      const qa = (engine as { qaBoxes?: () => unknown }).qaBoxes?.();
+      if (qa) console.log(`QA_HEAD ${JSON.stringify({ f: frame, heads: qa })}`);
     } catch (err) {
       cancelRender(err);
     }

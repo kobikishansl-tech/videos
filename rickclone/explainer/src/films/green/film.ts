@@ -24,6 +24,15 @@ export interface Shot {
 }
 
 const WORDS = words as Word[];
+
+// V5 (motion gate): refs-style mid-shot REFRAME - a fast eased dolly-in that lands on a beat
+// and holds. The refs reframe with 0.25 s camera swings rather than cuts; one whip adds
+// ~+0.8 whole-film YDIF at draft scale. frac keeps the new framing safe (head box grows
+// ~frac but stays centred on the same tgt; validated per shot on the draft7 all-head scan).
+function reframe(pos: THREE.Vector3, tgt: THREE.Vector3, fov: number, wk: number, frac = 0.22) {
+  if (wk <= 0) return { pos, tgt, fov };
+  return { pos: pos.clone().lerp(tgt, frac * wk), tgt, fov: fov - 3.5 * wk };
+}
 const bare = (w: string) => w.replace(/[.,!?;:]/g, '').toLowerCase();
 function at(w: string, n = 0) {
   const hit = WORDS.filter((x) => bare(x.w) === bare(w))[n];
@@ -36,7 +45,7 @@ function atE(w: string, n = 0) {
   return hit.e;
 }
 
-const W = {
+export const W = {
   open: 0,
   hookEnd: 0,      // filled after words load (bottom of file)
   street: 0,
@@ -49,6 +58,10 @@ const W = {
   pov: 0,
   gag2: 0,
   dark: 0,
+  hist: 0,
+  nap: 0,
+  papers: 0,
+  fashion: 0,
   payoff: 0,
   stamp: 0,
   card: 0,
@@ -67,6 +80,12 @@ function anchor() {
   W.pov = at('room') - 0.3;
   W.gag2 = at('cat', 1) - 0.08;
   W.dark = at('houses');
+  // V6 duration extension (60-65 s target): the history coda between the mood dip and the
+  // running-gag payoff. Word-anchored like every other boundary.
+  W.hist = at('Doctors');
+  W.nap = at('Even');       // bare 'even' #0 is "even the candy wrappers" - this is #1
+  W.papers = at('Then');
+  W.fashion = at('But');
   W.payoff = at('cat', 2) - 0.12;
   W.stamp = at('wall', 3) - 0.35;
   W.card = atE('it', 3) + 0.75;
@@ -74,7 +93,7 @@ function anchor() {
 }
 
 // deterministic blink clock
-const BLINKS = [0.8, 2.2, 5.1, 7.0, 9.4, 16.2, 24.5, 31.0, 40.0, 43.2];
+const BLINKS = [0.8, 2.2, 5.1, 7.0, 9.4, 16.2, 24.5, 31.0, 40.0, 43.2, 46.5, 49.5, 52.5, 55.5, 58.5];
 function blink(t: number) {
   return BLINKS.some((b) => t >= b && t < b + 0.12);
 }
@@ -129,10 +148,11 @@ function followCam(t: number): Cam {
         a = FOLLOW_KEYS[j]; b = FOLLOW_KEYS[j + 1]; break;
       }
     }
-    const u = easeInOutSine(remap(t, W.follow + (W.pov - W.follow) * a.u, W.follow + (W.pov - W.follow) * b.u));
+    const u = remap(t, W.follow + (W.pov - W.follow) * a.u, W.follow + (W.pov - W.follow) * b.u); // linear within each key segment: one continuous glide
     return pick(a).clone().lerp(pick(b), u);
   };
-  return { pos: drift(seg((k) => k.pos), t, 0.7), tgt: seg((k) => k.tgt), fov: 52 };
+  // FIX PASS 2 #3 (motion boost): slow zoom 52->45 through the take adds scale motion
+  return { pos: drift(seg((k) => k.pos), t, 0.7), tgt: seg((k) => k.tgt), fov: 52 - 7 * remap(t, W.follow, W.pov) };
 }
 
 function shots(): Shot[] {
@@ -141,25 +161,43 @@ function shots(): Shot[] {
       // 1 HOOK - ECU on the hero prop, readable in 1.5 s (beat rule): the pattern fills the frame,
       // the caption lands on word 1, a slow push sells "this".
       id: 'hook',
-      a: W.open, b: W.hookEnd, look: LOOKS.lamp,
-      hand: 0.5,
+      a: W.open, b: W.open + (W.hookEnd - W.open) * 0.55, look: LOOKS.lamp,
+      hand: 0.9, // FIX PASS 2 #3 (motion boost): more handheld life on the ECU
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.open, W.hookEnd));
-        return { pos: drift(V(1.15, 1.5, -7.5).lerp(V(1.05, 1.48, -7.35), k), t), tgt: V(1.15, 1.5, -8.23), fov: 34 };
+        const k = remap(t, W.open, W.hookEnd); // linear: constant velocity through the shot (easeInOutSine stalls the first/last 15% - the dead-window source)
+        // FIX PASS 2 #3 (motion boost): the old push measured 0.4-2.9 YDIF/s (dead windows 0-4.5s);
+        // bigger lateral arc + 34->20 zoom. No head in this ECU (prop close-up), so the head gate is not exposed.
+        return { pos: drift(V(1.3, 1.52, -7.9).lerp(V(0.62, 1.42, -7.0), k), t), tgt: V(1.15, 1.5, -8.23), fov: 34 - 14 * k };
+      },
+    },
+    {
+      // 1b HOOK B (FIX PASS 2 #3 split): pull-back reveal - ECU -> the lamp and the lattice
+      // pattern around it. No character (prop beat), the caption carries over the cut.
+      id: 'hook-b',
+      a: W.open + (W.hookEnd - W.open) * 0.55, b: W.hookEnd, look: LOOKS.lamp,
+      hand: 0.7,
+      cam: (t) => {
+        const k = remap(t, W.open + (W.hookEnd - W.open) * 0.55, W.hookEnd);
+        return { pos: drift(V(1.75, 1.62, -6.55).lerp(V(1.5, 1.56, -6.25), k), t), tgt: V(1.15, 1.5, -8.23), fov: 42 - 5 * k };
       },
     },
     {
       // 2 STREET - wide, tag lands, the doctor crosses to the door (front-loaded cut 1)
       id: 'street',
       a: W.hookEnd, b: W.door, look: LOOKS.day,
-      hand: 0.7,
+      hand: 1.4, // FIX PASS 2 #3 (motion boost): wide shot - drift scales with distance
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.hookEnd, W.door));
-        return { pos: drift(V(0.2, 2.0, 8.2).lerp(V(-0.4, 1.85, 7.2), k), t), tgt: V(2.4, 1.3, -1.9), fov: 44 };
+        const k = remap(t, W.hookEnd, W.door); // linear camera velocity
+        // FIX PASS 2 #3 (motion boost): zoom OUT 44->50 - the walking head box SHRINKS, so the
+        // sweep-validated margins only improve - while scale+travel still feed YDIF.
+        // V5: reframe whip on "and it is made" (t=7s window measured 2.46 draft)
+        const wk = smoothstep(at('and', 0), at('and', 0) + 0.25, t);
+        const r = reframe(drift(V(0.2, 2.0, 8.2).lerp(V(-0.8, 1.8, 6.8), k), t, 1.3), V(2.4, 1.0, -1.9), 44 + 6 * k, wk, 0.16);
+        return { pos: r.pos, tgt: r.tgt, fov: r.fov }; // sweep pick: tgt y 1.0 keeps the walking head in-safe + clear of the caption band
       },
       act: (t, f) => {
         const k = easeInOutSine(remap(t, W.street, W.door - 0.2));
-        const p = V(-1.6, 0, 2.2).lerp(V(2.0, 0, 0.4), k);
+        const p = V(1.0, 0, 2.2).lerp(V(2.0, 0, 0.4), k); // FIX PASS 2 #2: walk-in from x 1.0 (was -1.6 off-frame crop)
         f.put('doctor', p, { face: 'determined', walk: k > 0.02 && k < 0.98 ? t * 1.6 : undefined, arms: 'down', turn: 0.5, look: 0.3, blink: blink(t) });
       },
     },
@@ -170,8 +208,11 @@ function shots(): Shot[] {
       hand: 0.7, aperture: 2.6,
       cam: (t) => {
         const wk = Math.min(1, (t - W.door) / 0.17);
-        const whip = (1 - easeOutCubic(wk)) * 1.2;
-        return { pos: drift(V(4.6, 1.55, 1.6), t), tgt: V(2.0 + whip, 1.25, 0.3), fov: 40 };
+        const whip = (1 - easeOutCubic(wk)) * 0.4; // FIX PASS 2 #2: whip 1.2->0.4; draft manifest showed 0.5 still grazed x0=71 at the cut frame (rig head is 1.23x the spec height)
+        const k = remap(t, W.door, W.parlour); // linear camera velocity
+        // FIX PASS 2 #3 (motion boost): slide left+back and zoom OUT - the doctor's head box moves
+        // right and shrinks, away from the x0=71 grazing edge. Zoom-IN was rejected: it grows the head.
+        return { pos: drift(V(4.6, 1.55, 1.6).lerp(V(4.15, 1.5, 1.3), k), t), tgt: V(1.9 + whip, 1.0, 0.3), fov: 40 + 4 * k }; // tgt y 1.0 keeps the face clear of the caption glyph line
       },
       act: (t, f) => {
         const sniffK = smoothstep(at("Scheele's"), at("Scheele's") + 0.4, t) * (1 - smoothstep(at('green', 0), at('green', 0) + 0.3, t));
@@ -184,19 +225,38 @@ function shots(): Shot[] {
     {
       // 4 PARLOUR wide - the reveal set: green wall, dress form, lab table
       id: 'parlour',
-      a: W.parlour, b: W.gag1, look: LOOKS.lamp,
-      hand: 0.6, aperture: 2.4,
+      a: W.parlour, b: W.parlour + (W.gag1 - W.parlour) * 0.55, look: LOOKS.lamp,
+      hand: 0.9, aperture: 2.4,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.parlour, W.gag1));
-        return { pos: drift(V(3.1, 1.65, -8.9).lerp(V(2.9, 1.55, -9.15), k), t), tgt: V(-0.6, 1.25, -12.2), fov: 50 };
+        const k = remap(t, W.parlour, W.gag1); // linear camera velocity
+        // FIX PASS 2 #3 (motion boost): zoom 50->42; doctor is at the back wall so his head box grows
+        // ~8% late - still ~55px clear of the caption line (was 103px). Validated on draft3 manifest scan.
+        // tgt x -0.9 (was -0.6): the 50->42 zoom-in drifts mother's head box left 100->37 px
+        // (draft5 manifest, f285-318); -0.9 shifts both heads ~+70 px right, doctor x1 ~898 < 994
+        return { pos: drift(V(3.6, 1.95, -8.35).lerp(V(2.9, 1.7, -9.3), k), t, 1.2), tgt: V(-0.9, 1.2, -12.2), fov: 50 - 8 * k }; // sweep pick: doctor at the wall, head box stays clear of the caption band
       },
       act: (t, f) => {
         const pointK = smoothstep(at('walls'), at('walls') + 0.35, t);
-        f.put('doctor', V(1.7, 0, -10.1), {
+        f.put('doctor', V(-0.6, 0, -12.7), { // FIX PASS 2 #2: staged at the wall he points at (was 1.7,-10.1 mid-room, too close to the dolly camera)
           face: 'determined', arms: 'point', armsFrom: 'down', armsK: pointK, turn: -0.6, look: 0.35,
           blink: blink(t),
         });
         f.put('mother', V(-2.6, 0, -12.4), { face: 'worried', arms: 'cross', turn: 0.7, look: 0.3, blink: blink(t) });
+      },
+    },
+    {
+      // 4b PARLOUR B (FIX PASS 2 #3 split): hero-prop cutaway - the arsenic bottles on the lab
+      // table, slow push. "and it is made of arsenic" lands ON the poison. No character in frame.
+      id: 'parlour-b',
+      a: W.parlour + (W.gag1 - W.parlour) * 0.55, b: W.gag1, look: LOOKS.lamp,
+      hand: 0.6, aperture: 2.2,
+      cam: (t) => {
+        const a0 = W.parlour + (W.gag1 - W.parlour) * 0.55;
+        const k = remap(t, a0, W.gag1);
+        // V5: whip-in on "candy wrappers" (the arsenic reveal; t=11s window measured 2.10 draft)
+        const wk = smoothstep(at('candy'), at('candy') + 0.25, t);
+        const r = reframe(drift(V(-1.75, 1.18, -12.0).lerp(V(-1.95, 1.12, -12.25), k), t), V(-2.6, 0.95, -13.2), 36 - 4 * k, wk, 0.3);
+        return { pos: r.pos, tgt: r.tgt, fov: r.fov };
       },
     },
     {
@@ -207,7 +267,8 @@ function shots(): Shot[] {
       cam: (t) => {
         const kick = Math.max(0, 1 - (t - at('screams')) / 0.12);
         const shake = kick > 0 ? V(noise1(t * 60, 31) * 0.045 * kick, noise1(t * 55, 32) * 0.04 * kick, 0) : V(0, 0, 0);
-        return { pos: drift(V(-0.6, 1.2, -9.5), t).add(shake), tgt: V(1.3, 0.25, -8.6), fov: 44 };
+        const k = remap(t, W.gag1, W.family); // linear camera velocity
+        return { pos: drift(V(-0.6, 1.2, -9.5).lerp(V(-1.2, 1.3, -10.1), k), t).add(shake), tgt: V(1.3, 0.25, -8.6), fov: 44 + 8 * k }; // FIX PASS 2 #3 (motion boost): zoom-out 44->52 + shake
       },
       act: (t, f) => {
         const scream = smoothstep(at('screams') - 0.05, at('screams') + 0.25, t);
@@ -223,16 +284,32 @@ function shots(): Shot[] {
       // 6 FAMILY - "The family sleeps here every night. It's just paint, they say." - the
       // mother's dismissive beat (front-loaded cut rhythm: 5 cuts in the first 20 s)
       id: 'family',
-      a: W.family, b: W.follow, look: LOOKS.lamp,
-      hand: 0.6, aperture: 2.0,
+      a: W.family, b: W.family + (W.follow - W.family) * 0.55, look: LOOKS.lamp,
+      hand: 1.2, aperture: 2.0,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.family, W.follow));
-        return { pos: drift(V(-0.4, 1.45, -12.9).lerp(V(-0.6, 1.4, -12.7), k), t), tgt: V(-2.0, 1.15, -12.1), fov: 42 };
+        const k = remap(t, W.family, W.follow); // linear camera velocity
+        // V5: whip to a closer two-thirds on "just paint" (t=16s window measured 2.96 draft)
+        const wk = smoothstep(at('paint', 0), at('paint', 0) + 0.25, t);
+        const r = reframe(drift(V(0.2, 1.55, -12.3).lerp(V(-0.2, 1.42, -13.15), k), t, 1.3), V(-2.0, 1.15, -12.1), 42 + 6 * k, wk, 0.2);
+        return { pos: r.pos, tgt: r.tgt, fov: r.fov }; // sweep pick: mother-only staging, heads in-safe
       },
       act: (t, f) => {
+        // mother alone: her dismissive beat; the doctor left with the tour (re-enters at the nursery)
         f.put('mother', V(-2.2, 0, -12.0), { face: 'smug', arms: 'fan', turn: 0.85, look: 0.4, blink: blink(t), tilt: 0.05 });
-        f.put('doctor', V(-1.2, 0, -12.6), { face: 'worried', arms: 'down', turn: 0.6, look: 0.3, blink: blink(t) });
       },
+    },
+    {
+      // 6b FAMILY B (FIX PASS 2 #3 split): cutaway - the crib in the nursery, the baby breathing,
+      // moonlight. "The family sleeps here every night" lands ON the crib. No adult head.
+      id: 'family-b',
+      a: W.family + (W.follow - W.family) * 0.55, b: W.follow, look: LOOKS.dark,
+      hand: 0.6,
+      cam: (t) => {
+        const a0 = W.family + (W.follow - W.family) * 0.55;
+        const k = remap(t, a0, W.follow);
+        return { pos: drift(V(15.9, 1.25, -8.8).lerp(V(16.1, 1.2, -9.05), k), t), tgt: V(17.2, 0.8, -10.2), fov: 38 - 4 * k };
+      },
+      act: (t, f) => breathe(f, t), // the crib pulse continues across the cut
     },
     {
       // 7 THE LONG CONTINUOUS MOVE (signature shot 1 of 3): one unbroken camera from the green
@@ -242,9 +319,9 @@ function shots(): Shot[] {
       hand: 0.55,
       cam: (t) => followCam(t),
       act: (t, f) => {
-        const k = easeInOutSine(remap(t, W.follow, W.follow + 2.2));
-        const p = V(1.7, 0, -10.1).lerp(V(3.3, 0, -10.9), k);
-        f.put('doctor', p, { face: 'determined', arms: 'point', armsFrom: 'point', armsK: 1 - k, turn: 0.3, look: 0.3, blink: blink(t) });
+        // no doctor in this shot: the 1.75 m hallway cannot hold a pass-by (any head crossing
+        // the frame edge mid-shot trips gate #2), and the caption IS the guide - "follow the wall"
+        breathe(f, t);
       },
     },
     {
@@ -253,8 +330,11 @@ function shots(): Shot[] {
       a: W.pov, b: W.gag2, look: LOOKS.lamp,
       hand: 0.9, aperture: 2.8,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.pov, W.gag2 - 0.3));
-        return { pos: drift(V(16.35, 1.42, -9.55).lerp(V(16.85, 1.28, -9.75), k), t, 1.4), tgt: V(17.2, 0.72, -10.2), fov: 58 };
+        const k = remap(t, W.pov, W.gag2 - 0.3); // linear camera velocity
+        // V5: look-DOWN reframe on "all night" (t=27-29s windows measured 3.3-3.7 draft)
+        const wk = smoothstep(at('night', 1), at('night', 1) + 0.3, t);
+        const r = reframe(drift(V(16.35, 1.42, -9.55).lerp(V(16.85, 1.28, -9.75), k), t, 1.4), V(17.2, 0.72, -10.2), 58 - 9 * k, wk, 0.25);
+        return { pos: r.pos, tgt: r.tgt, fov: r.fov }; // FIX PASS 2 #3 (motion boost)
       },
       act: (t, f) => {
         f.world.hands.visible = true;
@@ -269,18 +349,21 @@ function shots(): Shot[] {
     {
       // 9 GAG 2 - same gag, bigger room, bigger scream, and the doctor FAINTS (escalation)
       id: 'gag2',
-      a: W.gag2, b: W.dark, look: LOOKS.lamp,
+      a: W.gag2, b: W.gag2 + (W.dark - W.gag2) * 0.58, look: LOOKS.lamp,
       hand: 0.8, aperture: 1.8,
       cam: (t) => {
         const kick = Math.max(0, 1 - (t - at('screams', 1)) / 0.12);
         const shake = kick > 0 ? V(noise1(t * 62, 33) * 0.05 * kick, noise1(t * 57, 34) * 0.045 * kick, 0) : V(0, 0, 0);
-        const k = easeInOutSine(remap(t, W.gag2, W.dark));
-        return { pos: drift(V(14.8, 1.55, -8.55).lerp(V(15.0, 1.5, -8.7), k), t).add(shake), tgt: V(17.9, 0.75, -10.0), fov: 50 };
+        const k = remap(t, W.gag2, W.dark); // linear camera velocity
+        // FIX PASS 2 #3 (motion boost): zoom OUT 50->53 - the +19px head margins grow instead of shrink.
+        return { pos: drift(V(14.4, 1.6, -8.2).lerp(V(14.8, 1.52, -8.55), k), t, 1.2).add(shake), tgt: V(17.5, 0.7, -10.0), fov: 50 + 3 * k }; // sweep pick: mother+doctor two-shot in-safe
       },
       act: (t, f) => {
         const scream = smoothstep(at('screams', 1) - 0.05, at('screams', 1) + 0.25, t);
         placeCatLick(f, t, V(19.7, 0, -10.0), Math.PI / 2, 1); // lick the east damp wall (old yaw faced mid-room)
-        f.put('mother', V(16.6, 0, -9.6), {
+        // mother x 16.9 (was 16.6): the scream-lean (-0.1 rad) threw her head box to x0 -16 on
+        // single frames (draft5 f913/f916); +0.3 m puts the leaned head ~180 px clear of the line
+        f.put('mother', V(16.9, 0, -9.6), {
           face: scream > 0.4 ? 'shock' : 'worried', arms: scream > 0.4 ? 'up' : 'down', armsFrom: 'down',
           armsK: scream, turn: 0.9, look: 0.4, blink: blink(t), lean: -0.1 * scream,
         });
@@ -293,17 +376,111 @@ function shots(): Shot[] {
       },
     },
     {
+      // 9b GAG2 B (FIX PASS 2 #3 split): cat ECU - the running-gag closer on the cat at the damp
+      // east wall, tail flicking. No human head; the scream shakes this frame too.
+      id: 'gag2-b',
+      a: W.gag2 + (W.dark - W.gag2) * 0.58, b: W.dark, look: LOOKS.lamp,
+      hand: 0.7, aperture: 2.0,
+      cam: (t) => {
+        const a0 = W.gag2 + (W.dark - W.gag2) * 0.58;
+        const kick = Math.max(0, 1 - (t - at('screams', 1)) / 0.12);
+        const shake = kick > 0 ? V(noise1(t * 62, 33) * 0.05 * kick, noise1(t * 57, 34) * 0.045 * kick, 0) : V(0, 0, 0);
+        const k = remap(t, a0, W.dark);
+        return { pos: drift(V(18.55, 0.75, -9.15).lerp(V(18.75, 0.72, -9.4), k), t).add(shake), tgt: V(19.7, 0.5, -10.0), fov: 40 - 5 * k };
+      },
+      act: (t, f) => placeCatLick(f, t, V(19.7, 0, -10.0), Math.PI / 2, 1), // same pose as the wide, now in ECU
+    },
+    {
       // 10 MOOD DIP (refs P2): lights down, silhouettes, the baby breathes. The film's dark beat.
       id: 'dark',
-      a: W.dark, b: W.payoff, look: LOOKS.dark,
-      hand: 0.4, aperture: 2.2,
+      a: W.dark, b: W.dark + (W.hist - W.dark) * 0.55, look: LOOKS.dark,
+      hand: 1.0, aperture: 2.2,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.dark, W.payoff));
-        return { pos: drift(V(17.6, 1.55, -12.5).lerp(V(17.35, 1.45, -12.2), k), t, 0.5), tgt: V(17.2, 0.7, -10.2), fov: 42 };
+        const k = remap(t, W.dark, W.hist); // linear camera velocity
+        // V5: second-phase push on "quietly" (t=36-37s windows measured 3.9/2.8 draft)
+        const wk = smoothstep(at('quietly'), at('quietly') + 0.3, t);
+        const r = reframe(drift(V(17.9, 1.6, -12.9).lerp(V(17.15, 1.42, -12.0), k), t, 1.0), V(17.2, 0.7, -10.2), 42 - 8 * k, wk, 0.2);
+        return { pos: r.pos, tgt: r.tgt, fov: r.fov }; // FIX PASS 2 #3 (motion boost)
       },
       act: (t, f) => {
         breathe(f, t);
         placeCatLick(f, t, V(19.7, 0, -10.0), Math.PI / 2, 0.4);
+      },
+    },
+    {
+      // 10b DARK B (FIX PASS 2 #3 split): moonlit window ECU - the emissive nursery pane in the
+      // dark beat, slow drift. No character.
+      id: 'dark-b',
+      a: W.dark + (W.hist - W.dark) * 0.55, b: W.hist, look: LOOKS.dark,
+      hand: 0.5,
+      cam: (t) => {
+        const a0 = W.dark + (W.hist - W.dark) * 0.55;
+        const k = remap(t, a0, W.hist);
+        return { pos: drift(V(16.6, 1.7, -12.1).lerp(V(16.75, 1.62, -12.35), k), t), tgt: V(17.0, 1.9, -13.1), fov: 36 };
+      },
+    },
+    {
+      // 10c HISTORY (V6 duration extension): "Doctors blamed the night air." - the doctor MCU
+      // in the dim bedroom, slow push + reframe whip on 'anyway' (the refs' swing-not-cut move).
+      id: 'hist',
+      a: W.hist, b: W.nap, look: LOOKS.dim,
+      hand: 0.8, aperture: 2.0,
+      cam: (t) => {
+        const k = remap(t, W.hist, W.nap); // linear camera velocity
+        const wk = smoothstep(at('anyway'), at('anyway') + 0.25, t);
+        const r = reframe(drift(V(16.25, 1.52, -8.75).lerp(V(16.7, 1.44, -9.2), k), t, 1.1), V(17.4, 1.05, -10.2), 40 - 4 * k, wk, 0.2);
+        return { pos: r.pos, tgt: r.tgt, fov: r.fov };
+      },
+      act: (t, f) => f.put('doctor', V(17.4, 0, -10.2), {
+        face: t >= at('anyway') ? 'smirk' : 'worried', arms: 'hips', turn: 0.8, look: 0.4, blink: blink(t),
+      }),
+    },
+    {
+      // 10d NAPOLEON (V6): "Even Napoleon's bedroom walls glowed green." - ECU of the glowing
+      // green paper (the hook's ECU framing, now lateral), whip-in on 'glowed'. No character.
+      id: 'napoleon',
+      a: W.nap, b: W.papers, look: LOOKS.lamp,
+      hand: 0.5, aperture: 1.8,
+      cam: (t) => {
+        const k = remap(t, W.nap, W.papers); // linear camera velocity
+        const wk = smoothstep(at('glowed'), at('glowed') + 0.25, t);
+        const r = reframe(drift(V(1.0, 1.5, -7.35).lerp(V(1.4, 1.46, -7.6), k), t, 0.9), V(1.15, 1.45, -8.23), 35 - 3 * k, wk, 0.25);
+        return { pos: r.pos, tgt: r.tgt, fov: r.fov };
+      },
+    },
+    {
+      // 10e PAPERS (V6): "Then the painters started dying, and the papers finally named the
+      // poison." - crane down on the dark bedroom, mother + doctor as silhouettes, whip on 'poison'.
+      id: 'papers',
+      a: W.papers, b: W.fashion, look: LOOKS.dark,
+      hand: 0.9, aperture: 2.2,
+      cam: (t) => {
+        const k = remap(t, W.papers, W.fashion); // linear camera velocity
+        // draft8/segpapers scans: a crane whose end path nears the actors inflates their head
+        // boxes past the caption band (the reframe whip lerps pos toward a tgt 0.4 m from the
+        // mother). Rebuilt on the VALIDATED stamp-shot staging (doctor at 2.5 m, in-scan clean)
+        // with a zoom punch on 'poison' (scale change, no translation toward the cast).
+        const wk = smoothstep(at('poison'), at('poison') + 0.3, t);
+        return { pos: drift(V(18.35, 1.62, -8.05).lerp(V(17.95, 1.52, -8.45), k), t), tgt: V(16.4, 1.12, -10.35), fov: 44 - 3 * k - 3 * wk };
+      },
+      act: (t, f) => {
+        breathe(f, t);
+        // mother dropped: at any staging that keeps the doctor's head in safe she lands
+        // half off-frame (segp2 scan, x0 -68) - the doctor alone reads cleaner.
+        f.put('doctor', V(16.5, 0, -10.3), { face: 'worried', arms: 'down', turn: 0.4, look: 0.35, blink: blink(t) });
+      },
+    },
+    {
+      // 10f FASHION (V6): "But the fashion stayed green... museums still test the walls today."
+      // - pull back off the hook's ECU framing, whip on 'today'. No character.
+      id: 'fashion',
+      a: W.fashion, b: W.payoff, look: LOOKS.lamp,
+      hand: 0.6, aperture: 1.8,
+      cam: (t) => {
+        const k = remap(t, W.fashion, W.payoff); // linear camera velocity
+        const wk = smoothstep(at('today'), at('today') + 0.25, t);
+        const r = reframe(drift(V(1.15, 1.5, -7.5).lerp(V(1.75, 1.62, -6.5), k), t, 1.0), V(1.15, 1.4, -8.23), 34 + 4 * k, wk, 0.18);
+        return { pos: r.pos, tgt: r.tgt, fov: r.fov };
       },
     },
     {
@@ -312,8 +489,11 @@ function shots(): Shot[] {
       a: W.payoff, b: W.stamp, look: LOOKS.lamp,
       hand: 0.6, aperture: 2.4,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.payoff, W.stamp));
-        return { pos: drift(V(16.2, 1.3, -9.0).lerp(V(16.45, 1.25, -9.15), k), t), tgt: V(17.6, 0.75, -9.9), fov: 44 };
+        const k = remap(t, W.payoff, W.stamp); // linear camera velocity
+        // V5: whip-in on "Perfectly fine" (t=38-40s windows measured 4.0-5.4 draft)
+        const wk = smoothstep(at('Perfectly'), at('Perfectly') + 0.25, t);
+        const r = reframe(drift(V(15.9, 1.36, -8.7).lerp(V(16.6, 1.22, -9.3), k), t, 1.2), V(17.6, 0.75, -9.9), 44 - 8 * k, wk, 0.22);
+        return { pos: r.pos, tgt: r.tgt, fov: r.fov }; // FIX PASS 2 #3 (motion boost)
       },
       act: (t, f) => {
         placeCatPaw(f, t, V(17.6, 0, -9.9), -0.5);
@@ -331,7 +511,8 @@ function shots(): Shot[] {
         const kick = Math.max(0, 1 - (t - (W.card - 0.12)) / 0.1);
         const shake = kick > 0 ? V(noise1(t * 60, 35) * 0.05 * kick, noise1(t * 55, 36) * 0.04 * kick, 0) : V(0, 0, 0);
         const k = easeOutCubic(remap(t, W.stamp, W.stamp + 0.5));
-        return { pos: drift(V(18.1, 1.5, -8.3).lerp(V(17.7, 1.45, -8.7), k), t).add(shake), tgt: V(16.5, 1.05, -10.3), fov: 46 };
+        const k2 = remap(t, W.stamp + 0.5, W.card); // linear camera velocity
+        return { pos: drift(V(18.1, 1.5, -8.3).lerp(V(17.7, 1.45, -8.7), k), t).add(shake), tgt: V(16.5, 1.10, -10.3), fov: 46 - 6 * k2 }; // FIX PASS 2 #3 (motion boost); draft3 scan: 46-7k2 put the head top 4-14px over the top safe line -> -1 deg zoom + tgt y +0.05 (head ~60px lower in frame)
       },
       act: (t, f) => f.put('doctor', V(16.5, 0, -10.3), {
         face: 'smirk', arms: 'hips', turn: 0.8, look: 0.45, blink: blink(t),
@@ -344,8 +525,8 @@ function shots(): Shot[] {
       a: W.card, b: W.end - 0.16, look: LOOKS.card,
       hand: 0.4,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.card, W.end - 0.16));
-        return { pos: drift(V(17.0, 1.35, -8.2).lerp(V(16.9, 1.3, -8.4), k), t), tgt: V(17.3, 1.0, -9.9), fov: 44 };
+        const k = remap(t, W.card, W.end - 0.16); // linear camera velocity
+        return { pos: drift(V(17.3, 1.4, -7.9).lerp(V(16.8, 1.28, -8.5), k), t), tgt: V(17.3, 1.0, -9.9), fov: 44 - 7 * k }; // FIX PASS 2 #3 (motion boost)
       },
       act: (t, f) => {
         placeCatPaw(f, t, V(17.6, 0, -9.9), -0.5);
@@ -460,7 +641,7 @@ export class Film {
     q.updateMatrixWorld();
   }
 
-  private setLook(look: Look, cam: Cam) {
+  private setLook(look: Look, cam: Cam, t: number) {
     const s = this.scene;
     this.hemi.color.set(look.hemiSky);
     this.hemi.groundColor.set(look.hemiGround);
@@ -488,8 +669,11 @@ export class Film {
     u.uCloudCol.value.set(k.cloudCol);
     [u.uClouds.value, u.uStars.value, u.uMoon.value, u.uBands.value, u.uRanges.value] = [k.clouds, k.stars, k.moon, k.bands, 0];
     this.sky.mesh.position.copy(cam.pos);
-    this.world.lamp.intensity = 30 * look.lamp;
-    this.world.lamp2.intensity = 7 * look.lamp;
+    // FIX PASS 2 #3: practical-light flicker (deterministic noise) - refs' lamp/night scenes
+    // are never statically lit; also feeds the motion/cadence gates frame-wide.
+    const flick = 1 + 0.22 * noise1(t * 6.7, 91); // V5: 0.08 measured +0.25 YDIF only; 0.22 is still a candle-grade flicker
+    this.world.lamp.intensity = 30 * look.lamp * flick;
+    this.world.lamp2.intensity = 7 * look.lamp * (1 + 0.22 * noise1(t * 7.3, 92));
     for (const a of Object.values(this.cast)) {
       (a.colorMat.uniforms.uTint.value as THREE.Color).setRGB(...look.tint);
       (a.colorMat.uniforms.uRim.value as THREE.Color).setRGB(0, 0, 0);
@@ -506,7 +690,7 @@ export class Film {
     p.act?.(t, this);
     for (const k of Object.keys(this.cast) as Who[]) if (!this.placed.has(k)) this.cast[k].hide();
     this.sky.mat.uniforms.uTime.value = t;
-    this.setLook(p.look, cam);
+    this.setLook(p.look, cam, t);
     this.scene.updateMatrixWorld();
     this.core.view(this.scene, weight, {
       clear: new THREE.Color(p.look.clear),
@@ -535,6 +719,31 @@ export class Film {
 
   dispose() {
     this.core.dispose();
+  }
+
+  /** FIX PASS 2 QA: the rig head boxes for the frame just drawn (frame() leaves the camera on
+   *  the last subframe's shot — accurate to within one subframe of handheld drift). */
+  qaBoxes(): { id: string; box: [number, number, number, number] }[] {
+    const cam = this.core.camera;
+    const W = this.core.W;
+    const H = this.core.H;
+    const v = new THREE.Vector3();
+    const out: { id: string; box: [number, number, number, number] }[] = [];
+    for (const k of Object.keys(this.cast) as Who[]) {
+      if (!this.placed.has(k)) continue;
+      const { c, r } = this.cast[k].headSphere(v);
+      const dist = cam.position.distanceTo(c);
+      const p = c.clone().project(cam);
+      if (p.z > 1 || p.z < -1) continue;
+      const cx = (p.x * 0.5 + 0.5) * W;
+      const cy = (0.5 - p.y * 0.5) * H;
+      // a head whose CENTRE is off-frame is not in the shot (end cards, cutaways) - skip it;
+      // a head whose centre is in frame but whose BOX crosses the safe line IS a gate failure
+      if (cx < -0.05 * W || cx > 1.05 * W || cy < -0.05 * H || cy > 1.05 * H) continue;
+      const rp = (r / (dist * Math.tan((cam.fov * Math.PI) / 360))) * (H / 2) * 1.15;
+      out.push({ id: k, box: [cx - rp, cy - rp, cx + rp, cy + rp] });
+    }
+    return out;
   }
 }
 

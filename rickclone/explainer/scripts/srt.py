@@ -24,6 +24,9 @@ for j in range(i1, len(idx)):
         depth -= 1
         if depth == 0: i2 = j + 1; break
 pairs = re.findall(r'\[\s*(\d+)\s*,\s*(\d+)\s*\]', idx[i1:i2])
+if not pairs:
+    # single-word captions (words:1, the refs' measured style): one cue per word.
+    pairs = [(k, k) for k in range(len(words))]
 
 def ts(t):
     ms = round(t * 1000)

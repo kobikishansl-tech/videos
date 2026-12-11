@@ -116,10 +116,19 @@ export const Captions: React.FC<{ words: Word[]; style?: Partial<CaptionStyle> }
           whiteSpace: !(c.chunks && c.chunks.length) && c.words > 1 ? 'nowrap' : undefined,
         }}
       >
+        {/* FIX PASS 2 #4: yellow ONLY on words from the film's explicit emphasis list
+            (numbers, key nouns, the punchline word) — never stop-words, never by position. */}
         {parts.map((p, k) => (
           <React.Fragment key={k}>
-            {/* refs: white fill in all 16 measured cells; yellow = active word in multi-word chunks only */}
-            <span style={k === ai && parts.length > 1 && c.activeColor ? { color: c.activeColor } : undefined}>{p}</span>
+            <span
+              style={
+                k === ai && c.activeColor && c.emphasis && c.emphasis.includes(shown.idx[k] ?? -1)
+                  ? { color: c.activeColor }
+                  : undefined
+              }
+            >
+              {p}
+            </span>
             {k < parts.length - 1 ? ' ' : null}
           </React.Fragment>
         ))}

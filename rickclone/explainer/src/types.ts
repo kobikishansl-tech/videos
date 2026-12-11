@@ -16,6 +16,10 @@ export interface Burst {
 
 /** How the captions look and move: set these from the teardown's caption section (reverse-video). */
 export interface CaptionStyle {
+  /** FIX PASS 2 #4: word indices (into the film's words.json) that may be highlighted yellow;
+   *  stop-words never highlight. When absent, no word is highlighted (refs' measured fill is
+   *  white in all 16 cells). */
+  emphasis?: number[];
   words: number; // words a caption (the worked example's reference: 1; the cold test's: 3)
   minHold: number; // with words > 1: a caption that would be gone sooner (s) takes one more word
   y: number; // the caption's centre, 0-1 of the frame height
@@ -37,12 +41,16 @@ export interface FilmEngine {
   /** draw the film at t seconds; quality 0 = one subframe (previews), 1 = each shot's motion blur */
   frame(t: number, fps: number, quality: number): void;
   dispose(): void;
+  /** FIX PASS 2 QA: project every placed actor's rig head sphere to screen px after frame(t).
+   *  render.mjs captures the console line into <name>.qa_head.jsonl for qa.py's rig gates. */
+  qaBoxes?(): { id: string; box: [number, number, number, number] }[];
 }
 
 /** An on-screen overlay (DAY tag, ALMOST TRUE stamp): slams in at `at` seconds. See src/Overlays.tsx. */
 export interface Overlay {
   kind: 'tag' | 'stamp' | 'card';
   text: string;
+  size?: number; // card font size, px (default 96) - long taglines must fit the safe width
   at: number;
   x?: number;
   y?: number;

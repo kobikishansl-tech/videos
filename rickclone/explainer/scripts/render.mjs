@@ -25,6 +25,16 @@ try {
   const dir = path.resolve('out', opt('--film', id.toLowerCase()));
   fs.mkdirSync(dir, { recursive: true });
   const output = path.join(dir, `${opt('--name', 'draft')}.mp4`);
+  // FIX PASS 2 QA sidecar: the rig's projected head boxes per frame (see Film.tsx QA_HEAD lines)
+  const manifest = path.join(dir, `${opt('--name', 'draft')}.qa_head.jsonl`);
+  let mf = null;
+  const onBrowserLog = (log) => {
+    const t = typeof log === 'string' ? log : log?.text ?? '';
+    const i = t.indexOf('QA_HEAD ');
+    if (i < 0) return;
+    if (!mf) mf = fs.openSync(manifest, 'w');
+    fs.writeSync(mf, t.slice(i + 8).trim() + '\n');
+  };
   const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts'), publicDir: path.resolve('public') });
   // sandbox: use an external headless chromium when provided (no Chrome for Testing download)
   const browserExecutable = process.env.REMOTION_CHROME || undefined;
@@ -43,6 +53,7 @@ try {
     outputLocation: output,
     inputProps,
     chromiumOptions,
+    onBrowserLog,
     concurrency: Number(opt('--concurrency', 2)),
     timeoutInMilliseconds: 180000,
     frameRange: from !== null ? [Number(from), Number(to ?? composition.durationInFrames - 1)] : null,
@@ -54,6 +65,7 @@ try {
       }
     },
   });
+  if (mf) fs.closeSync(mf);
   console.log(`\n${output} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 } catch (err) {
   // a failed render must stop the loop's next step (the mix), loudly

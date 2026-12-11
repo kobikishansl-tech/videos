@@ -29,7 +29,7 @@ export const GOLDEN: Look = {
   key: 3.0, keyColor: '#ffc78a', keyDir: SUN_DIR,
   rim: 2.2, rimColor: '#ffe0b0',
   fog: '#d8b088', fogDensity: 0.0038, clear: '#d8b088', tint: [1.02, 1.0, 0.97],
-  ink: 0.4, bloom: 0.35, bloomThreshold: 0.9,
+  ink: 0.4, bloom: 0.15, bloomThreshold: 1.0, // FIX PASS 2 #1: thr>=1.0, strength<=0.15
   grade: { exposure: 1.0, lift: 0.04, gain: 1.0, sat: 1.0, contrast: 1.05 },
   shadow: [7.4, 1.6, 14],
   sky: { top: '#3a5a9a', horizon: '#f0a860', bottom: '#d8b088', clouds: 0.5, cloudCol: '#ffe2c8', stars: 0, moon: 0, bands: 3 },

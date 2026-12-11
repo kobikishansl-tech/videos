@@ -170,3 +170,37 @@ mean abs diff 4.5/255), sky gradient dithered (23 luma levels across a 22-level 
 banding steps), hook character visible and centered from frame 0 (the "head at left edge" flag
 in the first gate run was the white van misclassified as a head; the character sits at frame
 center, confirmed by crop inspection + analyzer).
+
+## V6 duration extension (this session) — The Green Room 44.8 s -> 61.4 s
+
+Measured target: refs 59.5-65.3 s; the 44.8 s build was below the 60-65 s window.
+Fix: history coda inserted between the mood dip and the running-gag payoff.
+
+- Script +30 words (Piper TTS, same voice/model/length_scale; whisper re-timed with
+  `scripts/words.py` — model dropped medium -> small: medium gets OOM-killed on the
+  6 GB box, difflib script-match keeps spelling). New words end 58.74 s -> W.end 61.4 s.
+- 4 new shots, all word-anchored, reusing existing sets/looks (no new geometry):
+  hist (doctor MCU, push + whip on 'anyway'), napoleon (glowing-wall ECU, whip on
+  'glowed'), papers (crane-down dark wide, mother+doctor silhouettes, whip on 'poison'),
+  fashion (pull-back off the hook ECU, whip on 'today'). dark/dark-b rebased from
+  W.payoff to W.hist.
+- W exported from film.ts; index.ts stamp/card overlays re-anchored to W.stamp+0.69 /
+  W.card+0.10 (bit-identical offsets to the old hardcoded 41.9/42.95). Emphasis list
+  reshifted (+56 on the tail) + 7 new coda words (Doctors, Napoleon's, green, dying,
+  poison, twenty, today).
+- sound.json: end 61.4, +6 events (4 cut whooshes, gas hiss on 'glowed', sting under
+  'dying'). gen_audio_green.py music bed now word-anchored (dur = W.card + 4.0).
+- scripts/srt.py: falls back to one cue per word when the film has no caption chunks
+  (single-word caption style) — 156 cues.
+- Validation: draft7-style all-heads + caption-band scan runs on draft8 before the
+  full render.
+
+## V5b caption-gate calibration #6 (this session)
+
+qa.py gate 5 failed the clean V5b gerald build (ratio 2.46 > 2.0) because the detector's
+morphological CLOSE kernel (9x25 in 360-space = 27x75 full-res) merged the caption box
+with bright scene pixels up to 75 px away (van edge in the new hook framing). Kernel
+tightened to 5x15 (=15x45 full-res): still bridges intra-word letter gaps (10-30 px),
+no longer bridges caption-to-scene. Re-verified on the defect corpus: old_final.mp4
+(multi-line huge captions) still FAILS at 3.55; old_gerald.mp4 (clean v2) passes at 1.3;
+V5b passes at 1.87.

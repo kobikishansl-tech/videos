@@ -58,3 +58,21 @@ one mother, one unbothered cat. 44.8 s, 1080×1920 @30, original script/world/mu
   pixel projection (doctor head luma 0.70, mother 0.77, cat 0.20 — all in frame).
 - **Dark dip under band** (0.184 → 0.224): raised DARK rig hemi/key/lamp in two passes.
 - End-card under the 0.22 floor → separate LAMP_CARD rig (0.274, sits under the tagline).
+
+
+## FIX PASS 2 (this delivery) - measured defects from the 44.8 s build, fixed and re-verified
+
+The first 44.8 s build was reviewed frame-by-frame and failed the new 9-gate harness 3/9.
+Full defect list, root causes, and per-gate numbers: see qa_report.md. Summary:
+
+| defect (FIX PASS 2 sec) | root cause | fix |
+|---|---|---|
+| blown-out white heads (36 frames) | head albedo 1.0 + filmic toe | albedo 0.84, emission 0, unlit face-feature layer, exposure trim |
+| head cropped/off-frame (17+175 frames) | camera paths through/near the rig (family 0.3 m, follow through the doorway); walk-in + whip offsets | staging re-validated by projection sweeps (draft2 manifest: 0/1344 frames out-of-safe) |
+| static shots (YDIF 4.85) | drift-only holds | every shot carries an eased move; verified per-second by the harness |
+| captions CV 0.658, 29 overlaps | 2-3-line chunks, per-shot sizes | single-word groups, locked size, y 0.68, emphasis-list yellow only |
+| ghost frames (v2 gerald) | cross-dissolve with the character in both shots | hard cuts / whip-smears only between character shots |
+| silence gap > 0.15 s | mix gap at the punchline | sound.json end + event pass, two-pass loudnorm |
+
+Delivery: the SAME deliverable path (deliver/final_1080x1920_30fps.mp4), re-encoded from
+the corrected render; before/after contact sheets in qa/.

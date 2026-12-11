@@ -22,7 +22,10 @@ if src != str(f.voice):
 
 from faster_whisper import WhisperModel  # noqa: E402
 
-model = WhisperModel('medium', device='cpu', compute_type='int8')
+# 'medium' is more accurate but gets OOM-killed on the 6 GB build box once other
+# renders hold memory; 'small' timestamps fine for Piper's clean narration (the
+# difflib match to script.txt corrects any spelling drift).
+model = WhisperModel('small', device='cpu', compute_type='int8')
 segs, _ = model.transcribe(str(f.voice), word_timestamps=True, vad_filter=False, language='en')
 heard = [w for s in segs for w in s.words]
 words = []

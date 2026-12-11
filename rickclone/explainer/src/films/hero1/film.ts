@@ -290,6 +290,30 @@ export class Film {
   dispose() {
     this.core.dispose();
   }
+
+  /** FIX PASS 2 QA: rig head boxes for the frame just drawn (see green/film.ts). */
+  qaBoxes(): { id: string; box: [number, number, number, number] }[] {
+    const cam = this.core.camera;
+    const W = this.core.W;
+    const H = this.core.H;
+    const v = new THREE.Vector3();
+    const out: { id: string; box: [number, number, number, number] }[] = [];
+    for (const k of Object.keys(this.cast) as Who[]) {
+      if (!this.placed.has(k)) continue;
+      const { c, r } = this.cast[k].headSphere(v);
+      const dist = cam.position.distanceTo(c);
+      const p = c.clone().project(cam);
+      if (p.z > 1 || p.z < -1) continue;
+      const cx = (p.x * 0.5 + 0.5) * W;
+      const cy = (0.5 - p.y * 0.5) * H;
+      // a head whose CENTRE is off-frame is not in the shot (end cards, cutaways) - skip it;
+      // a head whose centre is in frame but whose BOX crosses the safe line IS a gate failure
+      if (cx < -0.05 * W || cx > 1.05 * W || cy < -0.05 * H || cy > 1.05 * H) continue;
+      const rp = (r / (dist * Math.tan((cam.fov * Math.PI) / 360))) * (H / 2) * 1.15;
+      out.push({ id: k, box: [cx - rp, cy - rp, cx + rp, cy + rp] });
+    }
+    return out;
+  }
 }
 
 export const DURATION = W.end;

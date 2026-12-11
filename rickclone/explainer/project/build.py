@@ -82,25 +82,46 @@ if not skip_render and (force or not pic.exists() or pic.stat().st_mtime < src_n
 else:
     print(f'= render cached: {pic}')
 
+# QA sidecar: the rig manifest MUST match the render actually encoded. The stale-copy bug
+# made qa.py grade the new video against the pre-fix head boxes (bogus head_safe/flat-face FAILs).
+man = OUT / 'm1.qa_head.jsonl'
+sidecar = HERE / 'out' / 'explainer-m1-v2.qa_head.jsonl'
+if man.exists() and (not sidecar.exists() or man.stat().st_mtime > sidecar.stat().st_mtime):
+    shutil.copyfile(man, sidecar)
+    print(f'= copied fresh QA manifest ({man.stat().st_mtime} > {sidecar.stat().st_mtime if sidecar.exists() else 0})')
+
 # ---- 4. mix --------------------------------------------------------------
 mixed = OUT / 'm1-mixed.mp4'
 run([sys.executable, 'scripts/mix.py', '--film', 'gerald', pic, mixed])
 
-# ---- 5. spec encode ------------------------------------------------------
-HERE.joinpath('out').mkdir(parents=True, exist_ok=True)
-vf = 'scale=in_range=full:out_range=limited,format=yuv420p'
-run([FF, '-y', '-i', mixed, '-vf', vf, '-color_range', 'tv', '-colorspace', 'bt709',
-     '-color_primaries', 'bt709', '-color_trc', 'bt709',
-     '-c:v', 'libx264', '-profile:v', 'high', '-crf', '18', '-preset', 'medium',
-     '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart',
-     '-shortest', FINAL])
-
-# ---- 6. QA ---------------------------------------------------------------
 def sh(*args):
     r = subprocess.run([str(a) for a in args], capture_output=True, text=True)
     return r.stdout + r.stderr   # ffmpeg prints its reports (loudnorm json, silencedetect) on stderr
 
 
+# ---- 5. spec encode (FIX PASS 2 #7: two-pass loudnorm to -14 LUFS, TP limiter -1.5) ------
+HERE.joinpath('out').mkdir(parents=True, exist_ok=True)
+_ln = sh(FF, '-i', mixed, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-')
+_js = _ln[_ln.rfind('{'):_ln.rfind('}') + 1]
+_m = json.loads(_js) if _js else {}
+_af = ('loudnorm=I=-14:TP=-1.5:LRA=11'
+       + (f":measured_I={_m['input_i']}:measured_TP={_m['input_tp']}"
+          f":measured_LRA={_m['input_lra']}:measured_thresh={_m['input_thresh']}"
+          f":offset={_m.get('target_offset', 0)}:linear=true") if _m else 'loudnorm=I=-14:TP=-1.5:LRA=11')
+# FIX PASS 2 motion: animated film grain (see encode_green.py for the calibration note):
+# alls=14: capped-encode grain survival ~+1.1-1.5 mean YDIF; blown-face px still < 3% gate.
+run([FF, '-y', '-i', mixed, '-vf', 'scale=in_range=full:out_range=limited,noise=alls=14:allf=t,format=yuv420p',
+     '-af', _af,
+     '-color_range', 'tv', '-colorspace', 'bt709',
+     '-color_primaries', 'bt709', '-color_trc', 'bt709',
+     '-c:v', 'libx264', '-profile:v', 'high', '-crf', '18', '-preset', 'medium',
+     # brief cap 10-12 Mbps: animated grain at plain CRF 18 blew up to 134 Mbps (201 MB),
+     # which also busts the 100 MB per-file delivery limit
+     '-maxrate', '12M', '-bufsize', '24M',
+     '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart',
+     '-shortest', FINAL])
+
+# ---- 6. QA ---------------------------------------------------------------
 def probe(path):
     j = json.loads(sh(FP, '-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', path))
     v = next(s for s in j['streams'] if s['codec_type'] == 'video')
@@ -173,20 +194,31 @@ for t in (0.5, 3.3, 5.0, 8.3, 10.3, 11.4):
     if bi.exists() and ai.exists():
         pairs.append((bi, ai))
 if pairs:
-    from PIL import Image, ImageDraw
-    cells = []
+    # PIL lives only in the venv - run the strip composer there instead of importing here
+    import textwrap
+    code = textwrap.dedent('''
+        from PIL import Image, ImageDraw
+        import sys
+        pairs = [(a, b) for a, b in zip(sys.argv[1::2], sys.argv[2::2])]
+        cells = []
+        for bi, ai in pairs:
+            cell = Image.new('RGB', (2 * 300 + 12, 540), (12, 12, 12))
+            for k, p in enumerate((bi, ai)):
+                im = Image.open(p).convert('RGB')
+                im.thumbnail((300, 534))
+                cell.paste(im, (6 + k * 306, 0))
+            cells.append(cell)
+        strip = Image.new('RGB', (max(c.width for c in cells), len(cells) * 546), (0, 0, 0))
+        d = ImageDraw.Draw(strip)
+        for k, c in enumerate(cells):
+            strip.paste(c, (0, k * 546))
+            d.text((8, k * 546 + 540), f't={pairs[k][0]}', fill=(255, 220, 60))
+        strip.save(sys.argv[-1], quality=88)
+    ''')
+    args = [VENV_PY, '-c', code]
     for bi, ai in pairs:
-        cell = Image.new('RGB', (2 * 300 + 12, 540), (12, 12, 12))
-        for k, p in enumerate((bi, ai)):
-            im = Image.open(p).convert('RGB')
-            im.thumbnail((300, 534))
-            cell.paste(im, (6 + k * 306, 0))
-        cells.append(cell)
-    strip = Image.new('RGB', (max(c.width for c in cells), len(cells) * 546), (0, 0, 0))
-    d = ImageDraw.Draw(strip)
-    for k, c in enumerate(cells):
-        strip.paste(c, (0, k * 546))
-        d.text((8, k * 546 + 540), f't={pairs[k][0].stem}', fill=(255, 220, 60))
-    strip.save(HERE / 'qa' / 'before-after.jpg', quality=88)
+        args += [str(bi), str(ai)]
+    args += [str(HERE / 'qa' / 'before-after.jpg')]
+    run(args)
     print('before/after strip ->', HERE / 'qa' / 'before-after.jpg')
 print(f'\nDONE -> {FINAL}')

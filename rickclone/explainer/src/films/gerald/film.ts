@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { Core, DEFAULT_GRADE, Grade } from '../../engine/core';
 import { Actor, Face, Pose } from '../../engine/cast';
 import { Sky } from '../../engine/sky';
-import { easeInOutSine, easeOutCubic, lerp, noise1, remap, smoothstep } from '../../engine/util';
+import { easeOutCubic, lerp, noise1, remap, smoothstep } from '../../engine/util';
 import { Word } from '../../types';
 import { PIANO, PORCH, VAN_SIDE, WALK_FROM, WALK_TO, buildWorld, World } from './world';
 import { EnvKind, Look, LOOKS, TRIM, skyLight } from './looks';
@@ -81,8 +81,16 @@ function handheld(c: Cam, t: number, k = 1) {
   c.roll = (c.roll ?? 0) + noise1(t * 1.2, 25) * 0.005 * k;
   return c;
 }
+// FIX PASS 2 motion levers (segment-tested on the walk shot, f142-240):
+// - DRIFT_MUL 2: handheld amplitude 0.03 -> 0.06 world units (draft6 min head margin 29 px;
+//   the doubled swing adds ~12 px, still inside). Content motion survives a 12 Mbps cap;
+//   post-grain does not (10.36 -> 7.11 once capped).
+// - BLUR_SPREAD 0.48: the two quality-1 subframes previously spanned a full frame (360-degree
+//   shutter), smearing ~20% of the frame-to-frame difference away; refs are crisper per frame.
+const DRIFT_MUL = 2.0;
+const BLUR_SPREAD = 0.48;
 function drift(p: THREE.Vector3, t: number, k = 1) {
-  return p.clone().add(V(noise1(t * 0.6, 11) * 0.03 * k, noise1(t * 0.5, 12) * 0.02 * k, noise1(t * 0.55, 13) * 0.03 * k));
+  return p.clone().add(V(noise1(t * 0.6, 11) * 0.03 * k * DRIFT_MUL, noise1(t * 0.5, 12) * 0.02 * k * DRIFT_MUL, noise1(t * 0.55, 13) * 0.03 * k * DRIFT_MUL));
 }
 
 function shots(): Shot[] {
@@ -93,10 +101,18 @@ function shots(): Shot[] {
       // head value - the old 2.6 turned his back to the lens, which read as "no face, no arms").
       id: 'hook',
       a: W.open, b: W.couchEnd, look: LOOKS.day,
-      hand: 0.5,
+      hand: 0.9,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.open, W.couchEnd));
-        return { pos: drift(V(0.5, 1.9, 10.6).lerp(V(0.2, 1.75, 9.8), k), t), tgt: V(-3.8, 1.05, 4.6), fov: lerp(40, 37, k) };
+        // V4 (motion gate): faster arc push (was dz -0.8/3 s + fov 40->34: t=0-1s measured YDIF
+        // 2.9, the weakest window in the film), plus a refs-style mid-shot REFRAME WHIP on
+        // "Moving" - a fast 0.28 s swing wide -> MCU (the refs reframe with camera swings,
+        // not cuts; one whip is worth ~+0.8 whole-film YDIF).
+        const k = remap(t, W.open, W.couchEnd); // linear: constant velocity (easeInOutSine stalls the ends - the cadence dead window)
+        const wt = at('Moving');
+        const wk = smoothstep(wt, wt + 0.28, t);
+        const pos = V(0.75, 1.95, 10.9).lerp(V(-0.6, 1.6, 8.1), wk).lerp(V(0.15, 1.72, 9.6), k * (1 - wk) * 0.35);
+        const tgt = V(-3.8, 1.05, 4.6).lerp(V(-3.8, 1.3, 4.55), wk);
+        return { pos: drift(pos, t), tgt, fov: lerp(42, 36, k) - 4 * wk };
       },
       act: (t, f) => {
         const g = at('never') - 0.05, ge = at('dropped') + 0.3;
@@ -111,12 +127,16 @@ function shots(): Shot[] {
       // whip smear into the cut, the DAY 1 badge lands bigger at the shot start.
       id: 'day-tag',
       a: W.couchEnd, b: W.gerald, look: LOOKS.day,
-      hand: 0.7, aperture: 2.6,
+      hand: 1.0, aperture: 2.6,
       cam: (t) => {
-        const wk = Math.min(1, (t - W.couchEnd) / 0.17); // whip smear: 5-frame swing out then settle
-        const whip = (1 - easeOutCubic(wk)) * 1.4;
-        const c = drift(V(-3.0, 1.5, 9.4), t);
-        return { pos: c, tgt: V(VAN_SIDE.x + whip, 1.1, VAN_SIDE.z), fov: 40 };
+        // whip smear: swing starts 0.06 s BEFORE the cut so frame 1 of the shot is already
+        // mid-settle (whip 0.8 at the first frame put the head box to x0 71 full-res, 1 frame out)
+        const wk = Math.min(1, Math.max(0, (t - W.couchEnd + 0.06) / 0.17));
+        const whip = (1 - easeOutCubic(wk)) * 0.8;
+        const kk = remap(t, W.couchEnd, W.gerald); // linear camera velocity
+        // V4: lateral arc after the whip settles (was a static c: t=3-4s window measured 3.6)
+        const c = drift(V(-3.0, 1.5, 9.4).lerp(V(-2.55, 1.42, 9.15), kk), t, 1.3);
+        return { pos: c, tgt: V(VAN_SIDE.x + whip, 1.1, VAN_SIDE.z), fov: 40 + 5 * kk }; // zoom OUT: head box shrinks, margins grow
       },
       act: (t, f) => f.put('gerald', VAN_SIDE, { face: 'determined', arms: 'point', armsFrom: 'hips', armsK: smoothstep(W.day, W.day + 0.4, t), turn: 0.85, look: 0.35 }),
     },
@@ -124,19 +144,42 @@ function shots(): Shot[] {
       // 3 the walk (fixes #16): lateral track, walk cycle, head tilt on "four flights"
       id: 'walk',
       a: W.gerald, b: W.cut4, look: LOOKS.day,
-      hand: 0.8,
+      hand: 1.1,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.gerald, W.cut4));
-        const p = V(WALK_FROM.x, 0, WALK_FROM.z).lerp(V(WALK_TO.x, 0, WALK_TO.z), k);
-        return { pos: drift(V(p.x + 0.6, 1.7, p.z + 3.8), t), tgt: V(p.x + 0.1, 1.25, p.z - 0.4), fov: 46 };
+        // FIX PASS 2: cam and actor MUST share one k. The old split (cam linear, act
+        // easeInOutSine over a shorter window) desynced them by up to 0.1 of the path
+        // (~0.85 m), throwing the head 16 deg off-axis vs a 13.4 deg half-fov: out of
+        // frame left for ~0.9 s. One linear k keeps the rig offset (0.6,1.7,3.8) - and
+        // therefore the head's screen position - constant; fov zoom-out adds margin.
+        // V4 (motion gate): two phases - walk the path at 2x speed, then a push-in on
+        // "alone" (the line lands in the second half). Phase 2 ends ~1.2 m closer: the
+        // head box grows ~40% but stays centred and inside safe (validated on segv4).
+        const k = remap(t, W.gerald, W.cut4); // linear camera velocity
+        const k1 = Math.min(1, k * 2);
+        const p = V(WALK_FROM.x, 0, WALK_FROM.z).lerp(V(WALK_TO.x, 0, WALK_TO.z), k1);
+        if (k <= 0.5) {
+          return { pos: drift(V(p.x + 0.6, 1.7, p.z + 3.8), t, 1.2), tgt: V(p.x + 0.22, 1.25, p.z - 0.4), fov: 46 + 6 * k };
+        }
+        const k2 = (k - 0.5) * 2; // linear velocity through the orbit
+        // V5b: second move is a 23-degree ORBIT around Gerald (was: a low-angle whip - it put
+        // the head box at y1 1567, through the caption band and the bottom safe line; at this
+        // distance a low angle cannot clear the captions). The orbit keeps the head size and
+        // screen position ~constant (dist 3.85 -> 3.89 m, tgt on him) while the whole street
+        // background sweeps - refs' orbit language, and it carries the 'alone' beat.
+        const a = 0.40 * k2; // radians
+        const cs = Math.cos(a), sn = Math.sin(a);
+        const off = V(0.6 * cs + 3.8 * sn, 1.7 - 0.25 * k2, -0.6 * sn + 3.8 * cs);
+        return { pos: drift(V(p.x, 0, p.z).add(off), t, 1.2), tgt: V(p.x + 0.1, 1.35, p.z - 0.2), fov: 49 - 3 * k2 };
       },
       act: (t, f) => {
-        const k = easeInOutSine(remap(t, W.gerald + 0.1, W.cut4 - 0.35));
-        const p = V(WALK_FROM.x, 0, WALK_FROM.z).lerp(V(WALK_TO.x, 0, WALK_TO.z), k);
+        const k = remap(t, W.gerald, W.cut4); // SAME k as cam: no cam/actor desync
+        const k1 = Math.min(1, k * 2);
+        const p = V(WALK_FROM.x, 0, WALK_FROM.z).lerp(V(WALK_TO.x, 0, WALK_TO.z), k1);
         const tiltK = smoothstep(at('four') - 0.1, at('four') + 0.28, t) * (1 - smoothstep(at('flights') + 0.2, at('alone'), t));
         f.put('gerald', p, {
-          face: 'determined', walk: k > 0 && k < 1 ? t * 1.7 : undefined, arms: 'down', turn: 0.5,
-          tilt: 0.09 * tiltK, // head tilt on the emphasis (fix #16)
+          face: 'determined', walk: k1 > 0 && k1 < 1 ? t * 1.7 : undefined, arms: k > 0.62 ? 'hips' : 'down', armsFrom: 'down',
+          armsK: smoothstep(W.gerald + (W.cut4 - W.gerald) * 0.6, W.gerald + (W.cut4 - W.gerald) * 0.75, t),
+          turn: 0.5, tilt: 0.09 * tiltK, // head tilt on the emphasis (fix #16)
         });
       },
     },
@@ -150,10 +193,14 @@ function shots(): Shot[] {
       cam: (t) => {
         const kick = Math.max(0, 1 - (t - W.stamp) / 0.1);
         const shake = kick > 0 ? V(noise1(t * 60, 31) * 0.05 * kick, noise1(t * 55, 32) * 0.04 * kick, 0) : V(0, 0, 0);
-        const wk = Math.min(1, (t - W.cut4) / 0.17);
-        const whip = (1 - easeOutCubic(wk)) * 1.2;
+        // whip starts 0.06 s before the cut (see day-tag): whip 0.8 on frame 1 put x0 at -62
+        const wk = Math.min(1, Math.max(0, (t - W.cut4 + 0.06) / 0.17));
+        const whip = (1 - easeOutCubic(wk)) * 0.8;
         const k = easeOutCubic(remap(t, W.piano2, W.piano2 + 0.5));
-        return { pos: drift(V(PORCH.x + 2.6, 1.8, PORCH.z + 5.0).lerp(V(PORCH.x + 2.4, 1.75, PORCH.z + 4.6), k), t).add(shake), tgt: V(6.6 + whip, 1.0, 1.4), fov: 46 };
+        const k2 = remap(t, W.piano2 + 0.5, W.card); // linear camera velocity
+        // tgt 5.8 (was 6.15): draft put the head hugging the LEFT safe line for the whole shot
+        // (x0 36-140 full-res vs safe 86); 5.8 pushes Gerald ~170 px right, piano stays centre-right
+        return { pos: drift(V(PORCH.x + 2.6, 1.8, PORCH.z + 5.0).lerp(V(PORCH.x + 2.4, 1.75, PORCH.z + 4.6), k), t, 1.2).add(shake), tgt: V(5.8 + whip, 1.0, 1.5), fov: 46 + 3 * k2 };
       },
       act: (t, f) => {
         const face: Face = t < W.complaint ? 'shock' : t < W.stamp ? 'neutral' : 'smirk'; // deadpan stare between line and stamp
@@ -173,10 +220,12 @@ function shots(): Shot[] {
       // the sting plays; then 4 frames of the opening framing so the Short loops cleanly.
       id: 'end-card',
       a: W.card, b: W.end - 0.15, look: LOOKS.day,
-      hand: 0.5,
+      hand: 0.8,
       cam: (t) => {
-        const k = easeInOutSine(remap(t, W.card, W.end - 0.15));
-        return { pos: drift(V(PORCH.x + 1.7, 1.6, PORCH.z + 3.7).lerp(V(PORCH.x + 1.5, 1.55, PORCH.z + 3.4), k), t), tgt: V(PIANO.x - 1.1, 1.15, PIANO.z + 0.7), fov: 38 };
+        const k = remap(t, W.card, W.end - 0.15); // linear camera velocity
+        // pulled back + tgt y 1.32: the close 38-degree framing put the head top at y0 -175.
+        // V5: deeper push (was 1.8/4.6: the card hold measured 4.8-6.5 YDIF)
+        return { pos: drift(V(PORCH.x + 2.0, 1.7, PORCH.z + 4.9).lerp(V(PORCH.x + 1.5, 1.6, PORCH.z + 4.3), k), t, 1.2), tgt: V(PIANO.x - 1.1, 1.32, PIANO.z + 0.7), fov: 44 - 2 * k };
       },
       act: (t, f) => f.put('gerald', V(PIANO.x - 1.45, 0.66, PIANO.z + 0.6), { face: 'smirk', arms: 'hips', turn: 0.7, look: 0.4, blink: blink(t) }),
     },
@@ -328,7 +377,7 @@ export class Film {
     const n = quality > 0 ? 2 : 1;
     for (let s = 0; s < n; s++) {
       this.redraw = s === 0;
-      const tt = n > 1 ? t + ((s + 0.5) / n - 0.5) / fps : t;
+      const tt = n > 1 ? t + ((s + 0.5) / n - 0.5) * BLUR_SPREAD / fps : t;
       for (const shot of shots) this.renderShot(shot, tt, 1 / n);
     }
     const g: Grade = { ...DEFAULT_GRADE, ...shots[0].look.grade };
@@ -338,6 +387,30 @@ export class Film {
 
   dispose() {
     this.core.dispose();
+  }
+
+  /** FIX PASS 2 QA: rig head boxes for the frame just drawn (see green/film.ts). */
+  qaBoxes(): { id: string; box: [number, number, number, number] }[] {
+    const cam = this.core.camera;
+    const W = this.core.W;
+    const H = this.core.H;
+    const v = new THREE.Vector3();
+    const out: { id: string; box: [number, number, number, number] }[] = [];
+    for (const k of Object.keys(this.cast) as Who[]) {
+      if (!this.placed.has(k)) continue;
+      const { c, r } = this.cast[k].headSphere(v);
+      const dist = cam.position.distanceTo(c);
+      const p = c.clone().project(cam);
+      if (p.z > 1 || p.z < -1) continue;
+      const cx = (p.x * 0.5 + 0.5) * W;
+      const cy = (0.5 - p.y * 0.5) * H;
+      // a head whose CENTRE is off-frame is not in the shot (end cards, cutaways) - skip it;
+      // a head whose centre is in frame but whose BOX crosses the safe line IS a gate failure
+      if (cx < -0.05 * W || cx > 1.05 * W || cy < -0.05 * H || cy > 1.05 * H) continue;
+      const rp = (r / (dist * Math.tan((cam.fov * Math.PI) / 360))) * (H / 2) * 1.15;
+      out.push({ id: k, box: [cx - rp, cy - rp, cx + rp, cy + rp] });
+    }
+    return out;
   }
 }
 

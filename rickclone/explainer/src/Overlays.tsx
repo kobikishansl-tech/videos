@@ -8,6 +8,7 @@ import { useCurrentFrame, useVideoConfig, AbsoluteFill } from 'remotion';
 export interface Overlay {
   kind: 'tag' | 'stamp' | 'card';
   text: string;
+  size?: number; // card font size, px (default 96) - long taglines must fit the safe width
   at: number; // seconds when it slams in
   x?: number; // 0-1, default 0.5
   y?: number; // 0-1
@@ -62,7 +63,7 @@ export const Overlays: React.FC<{ overlays: Overlay[] }> = ({ overlays }) => {
         };
         if (card) {
           return (
-            <div key={i} style={{ ...common, fontFamily: 'CapSans, sans-serif', color: o.color ?? '#fcfaf4', fontSize: 96, letterSpacing: '-0.01em', textShadow: '0 6px 20px rgba(0,0,0,0.45)' }}>
+            <div key={i} style={{ ...common, fontFamily: 'CapSans, sans-serif', color: o.color ?? '#fcfaf4', fontSize: o.size ?? 96, letterSpacing: '-0.01em', textShadow: '0 6px 20px rgba(0,0,0,0.45)' }}>
               {o.text}
             </div>
           );

@@ -11,12 +11,13 @@ export const hero1: FilmDef = {
   words: words_,
   voice: 'hero1/voice.wav',
   captions: {
-    words: 2,
-    size: 118,
+    // FIX PASS 2 #4: single-word captions, fixed size, emphasis-list-only highlight
+    words: 1,
+    size: 160,
     y: 0.68,
-    stroke: 11,
+    stroke: 10,
     activeColor: '#ffd23f',
-    chunks: [[0, 1], [2, 3], [4, 6], [7, 7]],
+    emphasis: [3, 6, 7],
   },
   overlays: [],
   create: (canvas, o) => Film.create(canvas, o),

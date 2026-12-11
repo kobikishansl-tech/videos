@@ -44,7 +44,16 @@ def smoothstep_f(a, b, x):
     return k * k * (3 - 2 * k)
 
 # ---------------- the bed -------------------------------------------------
-BPM = 84.0; beat = 60 / BPM; dur = 47.0
+BPM = 84.0; beat = 60 / BPM
+# V6 duration extension: word-anchored, not hardcoded - read the whisper timing so the
+# bed always covers W.card..W.end plus margin, whatever the script length.
+import json as _json, re as _re
+_w = _json.loads((ROOT.parents[1] / 'src' / 'films' / 'green' / 'words.json').read_text())
+_bare = lambda s: _re.sub(r'[.,!?;:]', '', s).lower()
+_it3 = [x for x in _w if _bare(x['w']) == 'it'][2]  # "The wall did it." (mix.py exact-match #2 = same word)
+_card = _it3['e'] + 0.75
+STING_T = _card
+dur = round(_card + 4.0, 1)
 n = int(dur * SR); T = t(dur)
 L = np.zeros(n); R = np.zeros(n)
 
@@ -53,8 +62,11 @@ drone = (0.55 * np.sin(2 * np.pi * 110.0 * T) + 0.3 * np.sin(2 * np.pi * 164.8 *
          + 0.12 * np.sin(2 * np.pi * 220.0 * T + 1.9))
 swell = 0.5 + 0.22 * np.sin(2 * np.pi * 0.045 * T + 0.5)
 # the drone sinks into the dark dip and rises under the card
+# FIX PASS 2 #7: the card bed sat under -40 dBFS (QA read the last 2.6 s as silence) -
+# the drone swells x2.6 from the sting (word-anchored W.card) to the end so the tail never goes dead
+card = 1 + 1.6 * smoothstep_f(STING_T - 0.2, STING_T + 0.5, T)
 dip = 1 - 0.45 * smoothstep_f(33.4, 34.6, T) * (1 - smoothstep_f(37.2, 38.4, T))
-dr = drone * swell * dip * 0.10
+dr = drone * swell * dip * card * 0.10
 L += dr; R += np.roll(dr, 917)
 
 # music-box pluck: A minor arpeggio, one note per beat, sparse rest beats
@@ -76,7 +88,7 @@ for i in range(int(dur / beat)):
     R[st:e] += pl[: e - st] * g * (0.85 if i % 2 else 1.0)
 
 # air: quiet band-limited room, a touch more than gerald (gaslight hiss)
-air = lowpass(rng.standard_normal(n), 0.08) * (0.028 + 0.010 * np.sin(2 * np.pi * 0.04 * T))
+air = lowpass(rng.standard_normal(n), 0.08) * (0.045 + 0.010 * np.sin(2 * np.pi * 0.04 * T))  # FIX PASS 2 #7: was 0.028, under the -40 dB silence gate
 L += air; R += np.roll(air, 700)
 
 stereo = env(np.stack([L, R], 1), 0.8, 1.5)

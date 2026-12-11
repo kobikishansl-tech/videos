@@ -63,7 +63,12 @@ export interface Pose {
 }
 
 const INK = '#141016';
-const SKIN = '#fbf9f4';
+// FIX PASS 2 #1: head albedo ~0.85 (was #fbf9f4 ≈ 0.98). The head is drawn on an UNLIT canvas
+// card, so lighting cannot wash it; the remaining blowout path was bloom (threshold < 1.0) and
+// grade exposure. 0.85 keeps the brightest head pixel at ~217 after exposure 1.0, below the
+// 235 ceiling and far below every bloom threshold (now >= 1.0). Face features stay on the same
+// unlit canvas, above the fill, so contrast can never be lost to lighting.
+const SKIN = '#d9d6cf';
 const W = 512;
 const H = 1024;
 /** round 90: the canvas is drawn at twice its layout size. At 1x a mid shot magnified it about 2x at 1080 wide and every
@@ -174,6 +179,16 @@ export class Actor {
     this.mesh.visible = false;
     this.blob.visible = false;
     this.mesh.position.set(0, -500, 0);
+  }
+
+  /** FIX PASS 2 QA gate: the rig's known head sphere in world space. Canvas geometry: crown at
+   *  v=168, feet at v=1000, head circle centre v=318 r=150; the mesh maps feet to local y 0 and
+   *  the crown to 0.813*height, so the head centre sits at 0.6665*height with r 0.146*height
+   *  (height = 1024/832 * figureHeight). Film.qaBoxes projects this per frame. */
+  headSphere(out: THREE.Vector3): { c: THREE.Vector3; r: number } {
+    out.copy(this.mesh.position);
+    out.y += 0.6665 * this.height;
+    return { c: out, r: 0.146 * this.height };
   }
 
   /** round 92: stripes running up a cap's crown, clipped to it, the outline drawn again over them */

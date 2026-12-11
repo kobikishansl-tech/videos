@@ -44,7 +44,7 @@ export function wallpaperTex() {
   return canvasTexture(512, 512, (c) => {
     c.fillStyle = '#5b7d51';
     c.fillRect(0, 0, 512, 512);
-    c.strokeStyle = '#749a65';
+    c.strokeStyle = '#7fa86c'; // +contrast so the lattice survives the warm lamp grade
     c.lineWidth = 7;
     for (let x = -64; x < 576; x += 128) {
       c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 256, 256); c.lineTo(x, 512); c.stroke();
@@ -64,7 +64,9 @@ export function wallpaperTex() {
       const x = r() * 512, y = 380 + r() * 120;
       c.beginPath(); c.ellipse(x, y, 20 + r() * 40, 12 + r() * 26, 0, 0, Math.PI * 2); c.fill();
     }
-  }, [3, 2]);
+  }, [9, 6]); // FIX PASS 2 #3/#10: the motif was ~0.67 m per diamond - the hook ECU framed LESS
+  // than one repeat and read as a flat green field. At 3x density (~0.22 m) the lattice reads in
+  // close-up, and every wall shot gains the fine edges the refs' motion comes from.
 }
 /** damp variant for the nursery wall (grimmer) */
 function wallpaperDampTex() {
@@ -82,7 +84,7 @@ function wallpaperDampTex() {
       c.fillStyle = 'rgba(24,28,18,0.20)';
       c.beginPath(); c.ellipse(r() * 512, 300 + r() * 200, 24 + r() * 60, 16 + r() * 40, 0, 0, Math.PI * 2); c.fill();
     }
-  }, [3, 2]);
+  }, [9, 6]); // same 3x density as the hero wallpaper
 }
 function pictureTex(seed: number) {
   return canvasTexture(128, 160, (c) => {
