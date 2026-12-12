@@ -1,0 +1,488 @@
+{
+ "voice": "en-US-AriaNeural",
+ "measured": "WordBoundary offsets captured while streaming",
+ "scenes": {
+  "sc01": [
+   {
+    "word": "Before",
+    "offset_s": 0.1,
+    "duration_s": 0.4
+   },
+   {
+    "word": "the",
+    "offset_s": 0.512,
+    "duration_s": 0.1
+   },
+   {
+    "word": "first",
+    "offset_s": 0.625,
+    "duration_s": 0.35
+   },
+   {
+    "word": "bell",
+    "offset_s": 0.988,
+    "duration_s": 0.35
+   },
+   {
+    "word": "the",
+    "offset_s": 1.587,
+    "duration_s": 0.087
+   },
+   {
+    "word": "market",
+    "offset_s": 1.688,
+    "duration_s": 0.375
+   },
+   {
+    "word": "square",
+    "offset_s": 2.075,
+    "duration_s": 0.35
+   },
+   {
+    "word": "sleeps",
+    "offset_s": 2.438,
+    "duration_s": 0.4
+   },
+   {
+    "word": "under",
+    "offset_s": 2.85,
+    "duration_s": 0.237
+   },
+   {
+    "word": "a",
+    "offset_s": 3.1,
+    "duration_s": 0.05
+   },
+   {
+    "word": "coat",
+    "offset_s": 3.163,
+    "duration_s": 0.225
+   },
+   {
+    "word": "of",
+    "offset_s": 3.4,
+    "duration_s": 0.087
+   },
+   {
+    "word": "gold",
+    "offset_s": 3.5,
+    "duration_s": 0.463
+   }
+  ],
+  "sc02": [
+   {
+    "word": "Mila",
+    "offset_s": 0.1,
+    "duration_s": 0.4
+   },
+   {
+    "word": "crosses",
+    "offset_s": 0.512,
+    "duration_s": 0.438
+   },
+   {
+    "word": "the",
+    "offset_s": 0.963,
+    "duration_s": 0.113
+   },
+   {
+    "word": "stalls",
+    "offset_s": 1.087,
+    "duration_s": 0.412
+   },
+   {
+    "word": "with",
+    "offset_s": 1.512,
+    "duration_s": 0.138
+   },
+   {
+    "word": "the",
+    "offset_s": 1.663,
+    "duration_s": 0.075
+   },
+   {
+    "word": "morning",
+    "offset_s": 1.75,
+    "duration_s": 0.338
+   },
+   {
+    "word": "parcel",
+    "offset_s": 2.1,
+    "duration_s": 0.5
+   },
+   {
+    "word": "the",
+    "offset_s": 2.862,
+    "duration_s": 0.1
+   },
+   {
+    "word": "one",
+    "offset_s": 2.975,
+    "duration_s": 0.237
+   },
+   {
+    "word": "nobody",
+    "offset_s": 3.225,
+    "duration_s": 0.35
+   },
+   {
+    "word": "else",
+    "offset_s": 3.587,
+    "duration_s": 0.287
+   },
+   {
+    "word": "wants",
+    "offset_s": 3.888,
+    "duration_s": 0.275
+   },
+   {
+    "word": "to",
+    "offset_s": 4.175,
+    "duration_s": 0.087
+   },
+   {
+    "word": "carry",
+    "offset_s": 4.275,
+    "duration_s": 0.475
+   }
+  ],
+  "sc03": [
+   {
+    "word": "Old",
+    "offset_s": 0.1,
+    "duration_s": 0.325
+   },
+   {
+    "word": "Otto",
+    "offset_s": 0.438,
+    "duration_s": 0.3
+   },
+   {
+    "word": "watches",
+    "offset_s": 0.75,
+    "duration_s": 0.438
+   },
+   {
+    "word": "from",
+    "offset_s": 1.2,
+    "duration_s": 0.138
+   },
+   {
+    "word": "his",
+    "offset_s": 1.35,
+    "duration_s": 0.163
+   },
+   {
+    "word": "fruit",
+    "offset_s": 1.525,
+    "duration_s": 0.263
+   },
+   {
+    "word": "stand",
+    "offset_s": 1.8,
+    "duration_s": 0.425
+   },
+   {
+    "word": "and",
+    "offset_s": 2.237,
+    "duration_s": 0.138
+   },
+   {
+    "word": "calls",
+    "offset_s": 2.388,
+    "duration_s": 0.3
+   },
+   {
+    "word": "her",
+    "offset_s": 2.7,
+    "duration_s": 0.138
+   },
+   {
+    "word": "over",
+    "offset_s": 2.85,
+    "duration_s": 0.275
+   },
+   {
+    "word": "for",
+    "offset_s": 3.138,
+    "duration_s": 0.175
+   },
+   {
+    "word": "a",
+    "offset_s": 3.325,
+    "duration_s": 0.062
+   },
+   {
+    "word": "word",
+    "offset_s": 3.4,
+    "duration_s": 0.275
+   },
+   {
+    "word": "about",
+    "offset_s": 3.688,
+    "duration_s": 0.237
+   },
+   {
+    "word": "the",
+    "offset_s": 3.938,
+    "duration_s": 0.062
+   },
+   {
+    "word": "hill",
+    "offset_s": 4.013,
+    "duration_s": 0.25
+   },
+   {
+    "word": "road",
+    "offset_s": 4.275,
+    "duration_s": 0.425
+   }
+  ],
+  "sc04": [
+   {
+    "word": "She",
+    "offset_s": 0.1,
+    "duration_s": 0.225
+   },
+   {
+    "word": "takes",
+    "offset_s": 0.338,
+    "duration_s": 0.338
+   },
+   {
+    "word": "the",
+    "offset_s": 0.688,
+    "duration_s": 0.087
+   },
+   {
+    "word": "shortcut",
+    "offset_s": 0.787,
+    "duration_s": 0.562
+   },
+   {
+    "word": "past",
+    "offset_s": 1.363,
+    "duration_s": 0.312
+   },
+   {
+    "word": "the",
+    "offset_s": 1.688,
+    "duration_s": 0.087
+   },
+   {
+    "word": "well",
+    "offset_s": 1.788,
+    "duration_s": 0.338
+   },
+   {
+    "word": "where",
+    "offset_s": 2.4,
+    "duration_s": 0.138
+   },
+   {
+    "word": "the",
+    "offset_s": 2.55,
+    "duration_s": 0.113
+   },
+   {
+    "word": "lane",
+    "offset_s": 2.675,
+    "duration_s": 0.275
+   },
+   {
+    "word": "turns",
+    "offset_s": 2.962,
+    "duration_s": 0.312
+   },
+   {
+    "word": "dark",
+    "offset_s": 3.288,
+    "duration_s": 0.312
+   },
+   {
+    "word": "under",
+    "offset_s": 3.612,
+    "duration_s": 0.188
+   },
+   {
+    "word": "the",
+    "offset_s": 3.812,
+    "duration_s": 0.087
+   },
+   {
+    "word": "trees",
+    "offset_s": 3.913,
+    "duration_s": 0.575
+   }
+  ],
+  "sc05": [
+   {
+    "word": "Halfway",
+    "offset_s": 0.1,
+    "duration_s": 0.463
+   },
+   {
+    "word": "home",
+    "offset_s": 0.575,
+    "duration_s": 0.287
+   },
+   {
+    "word": "she",
+    "offset_s": 0.875,
+    "duration_s": 0.138
+   },
+   {
+    "word": "looks",
+    "offset_s": 1.025,
+    "duration_s": 0.287
+   },
+   {
+    "word": "back",
+    "offset_s": 1.325,
+    "duration_s": 0.388
+   },
+   {
+    "word": "the",
+    "offset_s": 1.9,
+    "duration_s": 0.113
+   },
+   {
+    "word": "square",
+    "offset_s": 2.025,
+    "duration_s": 0.35
+   },
+   {
+    "word": "is",
+    "offset_s": 2.388,
+    "duration_s": 0.113
+   },
+   {
+    "word": "small",
+    "offset_s": 2.513,
+    "duration_s": 0.45
+   },
+   {
+    "word": "the",
+    "offset_s": 3.087,
+    "duration_s": 0.087
+   },
+   {
+    "word": "day",
+    "offset_s": 3.188,
+    "duration_s": 0.188
+   },
+   {
+    "word": "is",
+    "offset_s": 3.388,
+    "duration_s": 0.113
+   },
+   {
+    "word": "wide",
+    "offset_s": 3.513,
+    "duration_s": 0.375
+   },
+   {
+    "word": "and",
+    "offset_s": 4.075,
+    "duration_s": 0.113
+   },
+   {
+    "word": "the",
+    "offset_s": 4.2,
+    "duration_s": 0.087
+   },
+   {
+    "word": "bell",
+    "offset_s": 4.3,
+    "duration_s": 0.225
+   },
+   {
+    "word": "is",
+    "offset_s": 4.537,
+    "duration_s": 0.113
+   },
+   {
+    "word": "close",
+    "offset_s": 4.662,
+    "duration_s": 0.562
+   }
+  ],
+  "sc06": [
+   {
+    "word": "One",
+    "offset_s": 0.1,
+    "duration_s": 0.275
+   },
+   {
+    "word": "more",
+    "offset_s": 0.388,
+    "duration_s": 0.212
+   },
+   {
+    "word": "hill",
+    "offset_s": 0.613,
+    "duration_s": 0.338
+   },
+   {
+    "word": "one",
+    "offset_s": 1.15,
+    "duration_s": 0.175
+   },
+   {
+    "word": "more",
+    "offset_s": 1.337,
+    "duration_s": 0.212
+   },
+   {
+    "word": "door",
+    "offset_s": 1.562,
+    "duration_s": 0.425
+   },
+   {
+    "word": "The",
+    "offset_s": 2.862,
+    "duration_s": 0.163
+   },
+   {
+    "word": "parcel",
+    "offset_s": 3.038,
+    "duration_s": 0.425
+   },
+   {
+    "word": "is",
+    "offset_s": 3.475,
+    "duration_s": 0.125
+   },
+   {
+    "word": "light",
+    "offset_s": 3.612,
+    "duration_s": 0.3
+   },
+   {
+    "word": "when",
+    "offset_s": 3.925,
+    "duration_s": 0.113
+   },
+   {
+    "word": "the",
+    "offset_s": 4.05,
+    "duration_s": 0.087
+   },
+   {
+    "word": "work",
+    "offset_s": 4.15,
+    "duration_s": 0.237
+   },
+   {
+    "word": "is",
+    "offset_s": 4.4,
+    "duration_s": 0.125
+   },
+   {
+    "word": "honest",
+    "offset_s": 4.537,
+    "duration_s": 0.575
+   }
+  ]
+ }
+}

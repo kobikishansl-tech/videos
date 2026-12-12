@@ -1,0 +1,59 @@
+# target_spec.yaml — numeric targets for the new film
+# Every number traces to a MEASURED statistic of Ref-1..Ref-6
+# (see reference_patterns.md and teardown/refN.md for provenance).
+
+format:
+  width: 1080
+  height: 1920
+  fps: 30
+  duration_s: [42, 58]          # refs are 60-66 s; we stay in-band
+  video_codec: h264 yuv420p bt709
+  audio: aac 48 kHz
+  loudness: {target_lufs: [-15, -13], true_peak_dbtp_max: -1.0}
+
+structure:
+  shots_total_min: 12           # refs: 11-13 visible (floor)
+  opening_hold_s: [1.2, 4.0]    # refs 2.0-7.8; we beat the hook: readable by 1.5 s
+  hook_readable_by_s: 1.5       # BEAT: image + meaning in the first 1.5 s
+  frontloaded_cuts: true        # cut density peaks in first 40% (refs P1)
+  punctuation_cuts_s: [1.5, 2.5]
+  story_core_hold_s: [10, 25]   # refs carry one 17.7-23.6 s core hold
+  mood_dips: {count: [1, 2], luma_max: 0.30}   # refs P2
+  running_gag: {min_payoffs: 2, payoff_in_last_s: 5}  # BEAT
+  loop_capable_end: true
+
+image:
+  luma_mean_per_shot: [0.30, 0.57]
+  dark_frames_frac_max: 0.05
+  sat_mean: [0.40, 0.60]        # per-film tight; refs 0.37-0.62
+  sat_p90_minus_mean_max: 0.15
+  ink_frac_mean_max: 0.09
+  subject_x_median: [0.45, 0.55]
+  top_luma_ge_bot_luma: true    # bright-scene discipline (refs P4)
+
+motion:
+  visible_change_every_1s: true # refs P5: no dead holds
+  camera_moves: [dolly, orbit, punch_in, whip_cut]  # no linear scroll pans
+  signature_shots:              # BEAT: 3 signature shots
+    - long_continuous_move_through_3_locations
+    - pov_shot
+    - ecu_on_hero_prop
+
+palette:                        # original film palette, warm-copper grade
+  primary: "#2a1a10"            # deep brown shadow
+  secondary: "#7a4a22"          # copper mid
+  accent: "#e8b06a"             # warm lamp light
+  contrast: "#3d5a4c"           # restrained green counterpoint
+  rule: one grade for the whole film (refs P3)
+
+sound:
+  music_bed: continuous, original, procedural
+  sfx_on_cuts: true
+  act_turn_boom: true
+
+qa_gates:
+  - all image bands measured on the final render (same metrics as reference corpus)
+  - loudness measured with ebur128
+  - no silence gaps > 0.5 s under voice
+  - hook frame readable at 1.5 s (manual check on still)
+  - gag payoff lands inside last 5 s (timeline check)

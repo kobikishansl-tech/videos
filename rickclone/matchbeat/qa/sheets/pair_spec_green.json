@@ -1,0 +1,30 @@
+[
+  {
+    "beat": "HOOK close-up",
+    "ref_id": "Mz72MuPgnGY",
+    "cell": 2,
+    "old_f": 10,
+    "new_f": 10
+  },
+  {
+    "beat": "MID two-shot",
+    "ref_id": "VS1Z_Q-Klt8",
+    "cell": 30,
+    "old_f": 300,
+    "new_f": 300
+  },
+  {
+    "beat": "LATE prop/ECU",
+    "ref_id": "Mz72MuPgnGY",
+    "cell": 45,
+    "old_f": 969,
+    "new_f": 969
+  },
+  {
+    "beat": "PAYOFF",
+    "ref_id": "VS1Z_Q-Klt8",
+    "cell": 60,
+    "old_f": 1250,
+    "new_f": 1750
+  }
+]

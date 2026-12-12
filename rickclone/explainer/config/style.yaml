@@ -1,0 +1,59 @@
+# style.yaml - every number the pipeline tunes lives here (engineering rule: no magic numbers in code).
+# Values are measured, not guessed: captions sit in the platform safe zone (master prompt #3), the
+# character keeps >= 18% frame height outside establishing wides (#4), loudness lands on -14 LUFS / -1.5 dBTP.
+
+film:
+  fps: 30                 # NOT 24 - 24 judders on fast text/motion (master prompt #1)
+  width: 1080
+  height: 1920
+  aspect: "9:16"
+
+encode:
+  vcodec: libx264
+  profile: high
+  pix_fmt: yuv420p
+  crf: 18
+  acodec: aac
+  abitrate: 192k
+  ar: 48000
+  movflags: +faststart
+  master: png             # uncompressed master kept before the final encode (#spec)
+
+audio:
+  lufs: -14               # integrated loudness
+  true_peak_db: -1.5      # ceiling
+  lra: 9
+  bed_under: 18           # music sits this many LU under the voice (#10)
+  max_silence_s: 0.6      # nothing silent longer than this unless it is a deliberate pause
+
+captions:
+  words_per_chunk: 2      # 2-4 word chunks (#3)
+  size: 84                # px for 1080 wide (band 72-96)
+  y: 0.704                # of frame height -> y ~ 1352 of 1920, inside the 1150-1450 band
+  active_pop: [0.85, 1.05, 1.0]   # pop-in scale over 6 frames (#3)
+  stroke_px: 9
+  max_timing_error_ms: 80 # word on screen within 80 ms of its audio timestamp (#9 QA)
+
+character:
+  min_height_frac: 0.18   # head+body >= 18% of frame height (#4; establishing wides exempt)
+
+pacing:
+  max_shot_s: 4.0
+  visual_change_s: [1.5, 3.0]
+  cuts_per_min: [25, 40]
+
+palette:
+  day:   { sky_top: "#2f86d0", grass: "#79a83f", road: "#63636b", accent: "#e07a3f", trim: 1.25 }
+
+camera:                   # presets 03_storyboard.py may assign (kit film.ts implements these)
+  - wide_establish
+  - medium_follow
+  - close_punchline
+  - push_in
+  - lateral_track
+
+voice:
+  engine: edge-tts        # fallback chain in pipeline/02_voice.py: elevenlabs -> kokoro -> edge-tts
+  name: en-US-GuyNeural
+  rate: "-4%"
+  words_per_sec: [2.6, 3.0]

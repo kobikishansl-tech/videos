@@ -1,0 +1,61 @@
+{
+ "format": "srt",
+ "source": "script.srt",
+ "segments": [
+  {
+   "i": 1,
+   "t_start": 0.0,
+   "t_start_raw": "00:00:00,000",
+   "t_end": 5.8,
+   "t_end_raw": "00:00:05,800",
+   "text": "Before the first bell, the market square sleeps under a coat of gold.",
+   "words_hint": 13
+  },
+  {
+   "i": 2,
+   "t_start": 5.8,
+   "t_start_raw": "00:00:05,800",
+   "t_end": 12.0,
+   "t_end_raw": "00:00:12,000",
+   "text": "Mila crosses the stalls with the morning parcel, the one nobody else wants to carry.",
+   "words_hint": 15
+  },
+  {
+   "i": 3,
+   "t_start": 12.0,
+   "t_start_raw": "00:00:12,000",
+   "t_end": 18.2,
+   "t_end_raw": "00:00:18,200",
+   "text": "Old Otto watches from his fruit stand and calls her over for a word about the hill road.",
+   "words_hint": 18
+  },
+  {
+   "i": 4,
+   "t_start": 18.2,
+   "t_start_raw": "00:00:18,200",
+   "t_end": 24.6,
+   "t_end_raw": "00:00:24,600",
+   "text": "She takes the shortcut past the well, where the lane turns dark under the trees.",
+   "words_hint": 15
+  },
+  {
+   "i": 5,
+   "t_start": 24.6,
+   "t_start_raw": "00:00:24,600",
+   "t_end": 31.4,
+   "t_end_raw": "00:00:31,400",
+   "text": "Halfway home she looks back: the square is small, the day is wide, and the bell is close.",
+   "words_hint": 18
+  },
+  {
+   "i": 6,
+   "t_start": 31.4,
+   "t_start_raw": "00:00:31,400",
+   "t_end": 38.4,
+   "t_end_raw": "00:00:38,400",
+   "text": "One more hill, one more door. The parcel is light when the work is honest.",
+   "words_hint": 15
+  }
+ ],
+ "n_segments": 6
+}

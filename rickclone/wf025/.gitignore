@@ -1,0 +1,10 @@
+# transient render intermediates (final film + per-scene clips ARE committed)
+.hyperframes/
+out/film-raw.mp4
+project/audio/
+# early development verification stills (superseded by stills/final + stills/dbg)
+stills/smoke/
+stills/smoke2/
+stills/twoshot/
+__pycache__/
+out/.sound/

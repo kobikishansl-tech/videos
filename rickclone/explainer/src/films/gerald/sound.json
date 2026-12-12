@@ -1,0 +1,25 @@
+{
+  "end": 12.0,
+  "music": "music.wav",
+  "music_start": 0,
+  "bed_under": 18,
+  "voice_eq": "highpass=f=90,acompressor=threshold=-18dB:ratio=3:attack=10:release=120:makeup=2",
+  "lufs": -14,
+  "ceiling_db": -1.0,
+  "events": [
+    ["whoosh.wav", "couch.e", 0.0, -9, null, 0.15],
+    ["whoosh.wav", "Gerald", 0.0, -9, null, 0.15],
+    ["whoosh.wav", "The-0.14", 0.0, -9, null, 0.15],
+    ["stamp.wav", "complaint.e+0.37", 0.0, -6, null, 0.0],
+    ["creak.wav", 7.7, 0.0, -13, null, 0.0],
+    ["clunk.wav", 7.95, 0.0, -12, null, 0.0],
+    ["step.wav", 4.9, 0.0, -14, null, 0.0],
+    ["step.wav", 5.35, 0.0, -14, null, 0.0],
+    ["step.wav", 5.8, 0.0, -14, null, 0.0],
+    ["step.wav", 6.25, 0.0, -14, null, 0.0],
+    ["step.wav", 6.7, 0.0, -14, null, 0.0],
+    ["step.wav", 7.15, 0.0, -14, null, 0.0],
+    ["step.wav", 7.6, 0.0, -14, null, 0.0],
+    ["sting.wav", 10.95, 0.0, -10, null, 0.0]
+  ]
+}

@@ -1,0 +1,2 @@
+video,duration,cells,luma_p50,luma_p90,luma_p10,ink_frac_mean,sat_mean,sat_p90,cuts,shots,shot_med_s,shot_p90_s,motion_frac,motion_med_px,subject_x_med,subject_x_p10,subject_x_p90,top_luma_mean,bot_luma_mean,dark_frames_frac
+final_1080x1920_30fps.mp4,44.8,45,0.38,0.537,0.276,0.027,0.593,0.792,8,9,3.98,9.36,0.0,0.0,0.481,0.389,0.551,0.329,0.402,0.0

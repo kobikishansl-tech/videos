@@ -1,0 +1,14 @@
+{
+ "end": 8.0,
+ "ceiling_db": -1.0,
+ "bed_under": 22,
+ "music_start": 0,
+ "voice_eq": "highpass=f=90,acompressor=threshold=-18dB:ratio=3:attack=10:release=120:makeup=2",
+ "events": [
+  ["creak.wav", 0.15, 0.05, -8, null, 0.1],
+  ["clunk.wav", 1.28, 0.02, -6, null, 0.1],
+  ["creak.wav", 2.42, 0.10, -12, null, 0.15],
+  ["whoosh.wav", 5.48, 0.0, -14, null, 0.2],
+  ["sting.wav", 5.62, 0.0, -10, null, 0.3]
+ ]
+}

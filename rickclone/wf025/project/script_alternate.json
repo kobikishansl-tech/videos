@@ -1,0 +1,40 @@
+{
+ "scenes": [
+  {
+   "i": 1,
+   "t_start": "00:00:00.000",
+   "t_end": "00:00:05.800",
+   "text": "Before the first bell, the market square sleeps under a coat of gold."
+  },
+  {
+   "i": 2,
+   "t_start": "00:00:05.800",
+   "t_end": "00:00:12.000",
+   "text": "Mila crosses the stalls with the morning parcel, the one nobody else wants to carry."
+  },
+  {
+   "i": 3,
+   "t_start": "00:00:12.000",
+   "t_end": "00:00:18.200",
+   "text": "Old Otto watches from his fruit stand and calls her over for a word about the hill road."
+  },
+  {
+   "i": 4,
+   "t_start": "00:00:18.200",
+   "t_end": "00:00:24.600",
+   "text": "She takes the shortcut past the well, where the lane turns dark under the trees."
+  },
+  {
+   "i": 5,
+   "t_start": "00:00:24.600",
+   "t_end": "00:00:31.400",
+   "text": "Halfway home she looks back: the square is small, the day is wide, and the bell is close."
+  },
+  {
+   "i": 6,
+   "t_start": "00:00:31.400",
+   "t_end": "00:00:38.400",
+   "text": "One more hill, one more door. The parcel is light when the work is honest."
+  }
+ ]
+}
