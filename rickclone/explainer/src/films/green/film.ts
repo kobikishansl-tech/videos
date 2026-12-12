@@ -479,7 +479,16 @@ function shots(): Shot[] {
         // 5.3-5.9 with it). TRUE head r 0.2786: end rp_1080 354, box y 271-1079 at cy 675
         // (head 1.272 aims 285 px above centre over tgt y 1.00), T margin 58 px at hand 0.6
         // (swing 37 px), G margin 166 px, x 149-931. whip frac 0.05 (dist 2.80 m: safe).
-        const r = reframe(drift(V(13.9, 1.7, -7.5).lerp(V(16.0, 1.45, -9.3), k), t, 1.4), V(18.5, 1.0, -10.8), 38, wk, 0.05);
+        // round 13 OCCLUSION FIX (V8 f1108-1141 flat-face): the round-11/12 start (13.9,1.7,-7.5)
+        // is OUTSIDE the nursery (west wall x 14.1, south wall z -8.0) - the sight line crossed
+        // the south-wall slab at (14.6,1.64,-8.0) and the shot opened on the wall's back face for
+        // 34 frames (head box mean 24/std 2.7; camera crosses z=-8.0 at k=0.278 -> f1143, matching
+        // the measured pop at f1142; r10hist showed the doctor because its start (14.6,-8.0) was
+        // already inside). New start INSIDE the room with drift-safe cushions: min x 14.32 vs wall
+        // 14.225, min z -8.56 vs wall -8.125; sight line clears the crib top by >=0.22 m at drift
+        // extremes; start head box y 618-968 x 365-715 (T +388, G +277). End framing UNCHANGED
+        // (verified margins T+58/G+166 at hand 0.6); drift 1.4 -> 1.2 for the x cushion.
+        const r = reframe(drift(V(14.5, 1.8, -8.4).lerp(V(16.0, 1.45, -9.3), k), t, 1.2), V(18.5, 1.0, -10.8), 38, wk, 0.05);
         return { pos: r.pos, tgt: r.tgt, fov: r.fov };
       },
       act: (t, f) => f.put('doctor', V(18.5, 0, -10.8), {

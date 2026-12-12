@@ -431,3 +431,39 @@ Predicted effect: lifting the 12 boostable weak seconds from ≈6.7 to ≈9.5 ad
 - Head-safe: ZERO violations across all 1842 frames in drafts 17, 18 AND 19.
 - Margin budgets measured (draft18): papers G:1px, parlour-b L:12, family L:7 are at
   their limits - those shots are frozen; hist/stamp have 80-200 px of slack.
+
+## Round 13 (V9): the hist wall bug + the q0 render decision
+
+### 7 flat-face frames = the doctor was BEHIND A WALL (root cause found, not staged around)
+- V8 QA flagged f1108-1141 (hist shot, 34 frames): head-box mean 24 / std 2.7 = uniform dark.
+  Earlier diagnosis "occlusion by the crib" was WRONG: the sight lines from the round-10 start
+  (14.6,1.65,-8.0) and the round-11/12 start (13.9,1.7,-7.5) to the doctor's head are within
+  2 cm of each other - no angle flip can explain a binary visible/invisible change.
+- Real mechanism: the nursery interior is x 14.1-19.9, z -8.0..-13.1 (world.ts: west wall slab
+  x=14.1, south wall slab z=-8.0 spanning x 14-20, y 0-3). The round-11/12 start (13.9,1.7,-7.5)
+  is OUTSIDE the room (x < 14.1 AND z > -8.0); the sight line to the doctor crosses the
+  south-wall plane at (14.6, 1.64, -8.0) - THROUGH the wall slab. The shot opened on the wall's
+  back face for 1.13 s. The camera crosses z = -8.0 at k = 0.278 -> t = 38.13 s -> f ~= 1143,
+  matching the measured pop-in at f1142 exactly (frame diff mean 17.5 vs 6.0 camera-only,
+  concentrated in the head-box grid cells 152/141/71).
+- r10hist (round-10 range render) showed the doctor from f1108 because its start was already
+  inside. Rounds 11-12 moved the start outside for a longer dolly - that's the regression.
+- Fix: start INSIDE the room at (14.5, 1.8, -8.4), drift 1.4 -> 1.2 (x cushion: min 14.32 vs
+  wall face 14.225), end/tgt/fov/hand unchanged (their margins were verified). Verified on the
+  r13hist range render (f1108-1237, q0 0.5x): head visible from f1108 (box mean 81-83, std
+  84-86, zero frames < 50), ZERO safe-margin violations (worst L+75/R+63/T+90/G+193), zero
+  >=250 px (raw q0 peak 235). Per-second YDIF in the range 4.9-6.6 (no flat-wall second).
+
+### Encode recipe sweep (motion retention, all on the V8 mixed file, measured at 576x1024)
+- shipped (alls=14 medium CRF18 cap 12M): 8.34 | alls=8: 8.15 | alls=17: 8.49
+- psy-rd 1.15 + aq-mode 3: 8.34 (no change) | -tune grain: 8.18 (worse) | slow presets: killed
+  (0.1x encode speed, expected < +-0.1)
+- Conclusion: the encoder cannot close 8.34 -> 9.0. The gap is in the source: q1 blur costs
+  8% (measured round 12), V8 raw q1 = 9.08 -> q0 ~= 9.86 -> encoded ~= 9.1.
+- DECISION: V9 renders at quality 0 (no per-frame motion blur, 1 subframe). The refs are
+  game-engine renders (crisp per-frame motion, no shutter blur) re-encoded at 3.2 Mbps -
+  crisp matches their look AND their measured YDIF. Side benefit: ~35% faster renders.
+
+### Silence gate
+- Last gap 34.759-34.947 s (0.188 s > 0.15 limit) in the dark-dip after the 34.43 creak.
+- Fix: filler creak at 34.80 s, -20 dB (bridges the 0.12 s lull; somber register kept).

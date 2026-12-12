@@ -266,19 +266,26 @@ def run(path, stride=5):
             x0, y0, x1, y1 = [int(round(c)) for c in heads[0]]
             x0, y0 = max(x0, 0), max(y0, 0)
             x1, y1 = min(x1, W), min(y1, H)
-            if (x0 < SAFE['left'] * W or x1 > (1 - SAFE['right']) * W
-                    or y0 < SAFE['top'] * H or y1 > (1 - SAFE['bottom']) * H):
-                head_out_frames.append(i)
-            if (x1 - x0) * (y1 - y0) >= 0.004 * W * H:  # face readable size
-                box = cv2.cvtColor(bgr[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY)
-                frac = float((box >= 250).mean())
-                if frac >= FACE_BLOW_MAX:
-                    blow_frames.append((i, round(frac, 4)))
-                ih, iw = box.shape
-                inner = box[int(ih * 0.25):int(ih * 0.75), int(iw * 0.2):int(iw * 0.8)]
-                std = float(inner.std())
-                if std < FACE_STD_MIN:
-                    lowstd_frames.append((i, round(std, 1)))
+            if x1 <= x0 or y1 <= y0:
+                # round 10: a head whose CLIPPED box is empty sits entirely off-frame - it is
+                # not in the shot (qaBoxes already skips off-centre heads; this catches boxes
+                # that merely graze the edge). Count as no-head, never as a face check.
+                nohead_frames.append(i)
+                heads = []
+            if heads:
+              if (x0 < SAFE['left'] * W or x1 > (1 - SAFE['right']) * W
+                      or y0 < SAFE['top'] * H or y1 > (1 - SAFE['bottom']) * H):
+                  head_out_frames.append(i)
+              if (x1 - x0) * (y1 - y0) >= 0.004 * W * H:  # face readable size
+                  box = cv2.cvtColor(bgr[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY)
+                  frac = float((box >= 250).mean())
+                  if frac >= FACE_BLOW_MAX:
+                      blow_frames.append((i, round(frac, 4)))
+                  ih, iw = box.shape
+                  inner = box[int(ih * 0.25):int(ih * 0.75), int(iw * 0.2):int(iw * 0.8)]
+                  std = float(inner.std())
+                  if std < FACE_STD_MIN:
+                      lowstd_frames.append((i, round(std, 1)))
             # ghost: overlapping head boxes = semi-transparent double exposure.
             # FIX PASS 2 calibration (documented in qa/report.md): in RIG mode the renderer
             # places each actor at an exact position once per frame - it cannot double-expose
