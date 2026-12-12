@@ -467,3 +467,17 @@ Predicted effect: lifting the 12 boostable weak seconds from ≈6.7 to ≈9.5 ad
 ### Silence gate
 - Last gap 34.759-34.947 s (0.188 s > 0.15 limit) in the dark-dip after the 34.43 creak.
 - Fix: filler creak at 34.80 s, -20 dB (bridges the 0.12 s lull; somber register kept).
+
+### V9 final QA (the numbers)
+- Render: full film, quality 0 (1 subframe, no motion blur), scale 1, 1842 frames in 3252 s.
+- Mix: loudnorm pass1 input -13.99 LUFS / TP -1.22 -> mastered -14.11 LUFS, TP -1.55 dBTP.
+- QA 9/9 PASS (project/qa/qa.py, rig mode, 369 sampled frames):
+  1 face_blowout 0 blown + 0 flat-face | 2 head_safe 0 out-of-safe | 3 motion YDIF mean 9.81
+  (was 8.34 in V8; gate 9.0), min/sec 5.11 | 4 event_cadence 0 dead windows | 5 captions
+  ratio 1.7 <= 2.0, 0 overlaps | 6 ghost 0 | 7 loudness -14.11 / -1.55 | 8 silence 0 gaps
+  | 9 spec 1080x1920 @30 h264/yuv420p 12.32 Mbps 61.4 s.
+- Hist fix verified in the DELIVERED file: head box f1108-1148 mean 79-80 / std 85 (V8: 24/2.7).
+- First attempt at the silence filler (creak 34.80 s at -20 dB) was too quiet to cross the
+  -40 dB detector (gap 0.188 -> 0.156 s, still FAIL); -15 dB at 34.72 s closes it (0 gaps).
+- Encoder sweep taught: psy-rd, tune grain, alls and preset do NOT close the encode gap;
+  the q0 render decision did (9.82 raw measurement -> 9.81 delivered).
